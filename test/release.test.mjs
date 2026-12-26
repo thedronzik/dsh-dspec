@@ -193,7 +193,7 @@ test('releaseAcceptance: приёмка проверяется по катало
 
 test('bumpVersionBadge: version и changelog в шапке README', () => {
   const readme = [
-    '<a href="https://github.com/thedronzik/dspec/releases"><img alt="version" src="https://img.shields.io/badge/version-1.8.2-4d6bfe?style=flat-square"></a>',
+    '<a href="https://github.com/thedronzik/dsh-dspec/releases"><img alt="version" src="https://img.shields.io/badge/version-1.8.2-4d6bfe?style=flat-square"></a>',
     '<a href="CHANGELOG.md"><img alt="changelog" src="https://img.shields.io/badge/changelog-1.8.2-6b7fa8?style=flat-square"></a>',
   ].join('\n')
   assert.equal(readmeVersionBadge(readme), '1.8.2')

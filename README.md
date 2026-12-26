@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/thedronzik/dspec/releases"><img alt="version" src="https://img.shields.io/badge/version-1.16.0-4d6bfe?style=flat-square"></a>
+  <a href="https://github.com/thedronzik/dsh-dspec/releases"><img alt="version" src="https://img.shields.io/badge/version-1.16.0-4d6bfe?style=flat-square"></a>
   <a href="./LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-39d3c3?style=flat-square"></a>
   <img alt="DSH" src="https://img.shields.io/badge/DSH-0.2.x-6b7fa8?style=flat-square">
   <a href="CHANGELOG.md"><img alt="changelog" src="https://img.shields.io/badge/changelog-1.16.0-6b7fa8?style=flat-square"></a>
@@ -34,10 +34,10 @@ dspec не заменяет планировщик DSH (`/plan`, `/todo_write`),
 
 ```sh
 # из GitHub по SSH
-dsh plugin --profile <profile> add git+ssh://git@github.com/thedronzik/dspec.git
+dsh plugin --profile <profile> add git+ssh://git@github.com/thedronzik/dsh-dspec.git
 
 # публичный репозиторий можно установить и так
-dsh plugin --profile <profile> add github:thedronzik/dspec
+dsh plugin --profile <profile> add github:thedronzik/dsh-dspec
 
 # перезапустить профиль
 dsh --profile <profile>

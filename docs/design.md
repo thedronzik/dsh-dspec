@@ -8,7 +8,7 @@
 | Параметр | Значение |
 |---|---|
 | Команды | `/dspec new`, свободный текст, `/dspec build`, `/dspec accept`, `/dspec`, `/dspec switch`, `/dspec settings` |
-| Пакет | `@thedronzik/dspec` |
+| Пакет | `@thedronzik/dsh-dspec` |
 | id бандла | `dspec` |
 | Состояние | `.dspec/state.json` (настройки — `.dspec/config.json`) |
 | Артефакты | `context/spec/NNN-slug/` |
@@ -151,7 +151,7 @@ draft   ──tasks.md──>  ready  ──[Г1]──>  working  ──отч�
 
 ```yaml
 - id: dspec
-  name: '@thedronzik/dspec'
+  name: '@thedronzik/dsh-dspec'
   config:
     evidence: required      # required | off — требовать доказательство для PASS
     review: advisory        # off | advisory | blocking

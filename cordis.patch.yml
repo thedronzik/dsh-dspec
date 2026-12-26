@@ -1,10 +1,10 @@
 # dspec bundle patch: mounts the plugin row into a DSH profile composition.
 #
-# Install: dsh plugin --profile <name> add @thedronzik/dspec
+# Install: dsh plugin --profile <name> add @thedronzik/dsh-dspec
 # Manual:  add this insert to the profile cordis.patch.yml.
 - insert:
     - id: dspec
-      name: '@thedronzik/dspec'
+      name: '@thedronzik/dsh-dspec'
       config:
         # Пути артефактов относительны рабочего каталога сессии.
         specsDir: 'context/spec'

@@ -7,7 +7,7 @@
  * отправку, поэтому работает тот же разбор `/dspec`, что и при ручном вводе.
  */
 window.__ModuleLoader__.load({
-  id: '@thedronzik/dspec',
+  id: '@thedronzik/dsh-dspec',
   factory(require) {
     const React = require('react')
     const { createPortal } = require('react-dom')
@@ -2449,13 +2449,13 @@ window.__ModuleLoader__.load({
         // apply находит уже вставленный и второй не добавляет.
         ctx.effect(() => {
           if (typeof document === 'undefined') return () => {}
-          const selector = 'style[data-plugin-css="@thedronzik/dspec/panel.css"]'
+          const selector = 'style[data-plugin-css="@thedronzik/dsh-dspec/panel.css"]'
           let style = document.querySelector(selector)
           const owned = style === null || style === undefined
           if (owned) {
             style = document.createElement('style')
-            style.dataset.plugin = '@thedronzik/dspec'
-            style.dataset.pluginCss = '@thedronzik/dspec/panel.css'
+            style.dataset.plugin = '@thedronzik/dsh-dspec'
+            style.dataset.pluginCss = '@thedronzik/dsh-dspec/panel.css'
             style.textContent = panelCss
             document.head.append(style)
           }

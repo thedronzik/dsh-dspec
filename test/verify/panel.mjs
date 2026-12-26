@@ -284,9 +284,9 @@ export async function run({ test }) {
 
   await test('панель: тег стилей один, кнопка помечена классом чипа', () => {
     assert.match(clientSource, /data-plugin-css/)
-    assert.match(clientSource, /style\[data-plugin-css="@thedronzik\/dspec\/panel\.css"\]/)
-    assert.match(clientSource, /dataset\.plugin = '@thedronzik\/dspec'/)
-    assert.match(clientSource, /dataset\.pluginCss = '@thedronzik\/dspec\/panel\.css'/)
+    assert.match(clientSource, /style\[data-plugin-css="@thedronzik\/dsh-dspec\/panel\.css"\]/)
+    assert.match(clientSource, /dataset\.plugin = '@thedronzik\/dsh-dspec'/)
+    assert.match(clientSource, /dataset\.pluginCss = '@thedronzik\/dsh-dspec\/panel\.css'/)
     assert.match(clientSource, /textContent = panelCss/)
     assert.match(clientSource, /className: 'dspec-chip'/)
   })
