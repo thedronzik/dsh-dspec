@@ -134,6 +134,7 @@ export async function run({ test }) {
       maxSubagentsPerRun: 'run',
       regressionSlice: 'run',
       'orchestrator.reasoningEffort': 'run',
+      verbosity: 'run',
       evidence: 'checks',
       review: 'checks',
       reviewMinSlices: 'checks',
@@ -145,8 +146,8 @@ export async function run({ test }) {
     // Внутри группы порядок прежний: перестановка подсказок не меняла таблицу.
     const order = SETTINGS_SPEC.map((entry) => entry.key)
     assert.deepEqual(order.slice(0, 5), ['batching', 'slicesPerRun', 'maxSubagentsPerRun', 'regressionSlice', 'orchestrator.reasoningEffort'])
-    assert.deepEqual(order.slice(5, 8), ['evidence', 'review', 'reviewMinSlices'])
-    assert.deepEqual(order.slice(8), ['opinions', 'roles', 'projectMaxLines', 'projectMaxBytes'])
+    assert.deepEqual(order.slice(5, 9), ['verbosity', 'evidence', 'review', 'reviewMinSlices'])
+    assert.deepEqual(order.slice(9), ['opinions', 'roles', 'projectMaxLines', 'projectMaxBytes'])
 
     const rows = readEffectiveSettings({
       defaults: {},

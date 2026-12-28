@@ -48,6 +48,7 @@ import { run as runPlanAutocheck } from './verify/plan-autocheck.mjs'
 import { run as runNewGuard } from './verify/new-guard.mjs'
 import { run as runRequest } from './verify/request.mjs'
 import { run as runResponse } from './verify/response.mjs'
+import { run as runVerbosity } from './verify/verbosity.mjs'
 import { run as runQuote } from './verify/quote.mjs'
 import { run as runOpinions } from './verify/opinions.mjs'
 import { run as runDiscuss } from './verify/discuss.mjs'
@@ -122,6 +123,7 @@ await runPlanAutocheck({ test, tmp })
 await runNewGuard({ test, tmp })
 await runRequest({ test, tmp })
 await runResponse({ test })
+await runVerbosity({ test, tmp })
 await runQuote({ test })
 await runOpinions({ test, tmp })
 await runDiscuss({ test, tmp })

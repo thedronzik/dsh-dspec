@@ -93,7 +93,7 @@ export async function run({ test }) {
     }
     for (const locale of ['ru', 'en']) {
       const { byKey } = itemsOf(locale, {}, LAYERS)
-      assert.equal(Object.keys(byKey).length, 12)
+      assert.equal(Object.keys(byKey).length, 13)
       for (const item of Object.values(byKey)) {
         assert.equal(upper.test(item.label), true, `${locale}/${item.key}: label «${item.label}» без заглавной`)
         // label берётся из заголовка как есть: это проверка источника, а не только отображения.

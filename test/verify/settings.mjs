@@ -13,9 +13,9 @@ import { artifactsHash, DEFAULTS, parseSettingsArg, settingsText } from '../../l
 import { effectiveOpinions, pickRoles, ROLE_IDS } from '../../lib/opinions.js'
 import { projectFile, projectState } from '../../lib/project.js'
 import { repairChoice, repairPrompt, repairQuestions, repairText } from '../../lib/repair.js'
-import { applyAnswer, settingsTable, settingsValue, wizardKeyOptions, wizardValueOptions } from '../../lib/settings.js'
-import { readEffectiveSettings } from '../../lib/settings-scope.js'
-import { readSpecState, writeSpecState } from '../../lib/state.js'
+import { applyAnswer, settingsTable, settingsTableFor, settingsValue, withSpecSetting, withoutSpecSetting, wizardKeyOptions, wizardValueOptions } from '../../lib/settings.js'
+import { readEffectiveSettings, readSettingsLayers } from '../../lib/settings-scope.js'
+import { readConfig, writeConfig, writeSpecState } from '../../lib/state.js'
 import { settingsCommand } from '../../lib/commands/settings.js'
 import { createCommandContext } from '../../lib/commands/context.js'
 async function projectCase(prefix, body) {
@@ -65,26 +65,13 @@ function settingsRunner(dir, config = DEFAULTS) {
  */
 export async function run({ test, tmp }) {
   await test('settingsTable: строки изменения — evidence, review, reviewMinSlices, batching, slicesPerRun, regressionSlice, projectMaxLines, projectMaxBytes, orchestrator.reasoningEffort, opinions, roles', () => {
-    // Прежний вид: конфиг как есть, четыре колонки без области (спека 018).
-    const config = {
-      evidence: 'required',
-      review: 'advisory',
-      reviewMinSlices: 5,
-      slicesPerRun: 0,
-      maxSubagentsPerRun: 0,
-      regressionSlice: false,
-      batching: 'slice',
-      projectMaxLines: 60,
-      projectMaxBytes: 6144,
-      orchestrator: { reasoningEffort: 'high' },
-      opinions: 'on',
-      roles: 'analyst,qa',
-    }
+    const config = { evidence: 'required', review: 'advisory', reviewMinSlices: 5, slicesPerRun: 0, maxSubagentsPerRun: 0,
+      regressionSlice: false, batching: 'slice', projectMaxLines: 60, projectMaxBytes: 6144,
+      orchestrator: { reasoningEffort: 'high' }, opinions: 'on', roles: 'analyst,qa' }
     const table = settingsTable(config)
     const rows = table.split('\n').filter((line) => line.startsWith('| ') && !line.includes('---'))
-    assert.equal(rows.length, 13, 'заголовок и 12 настроек')
+    assert.equal(rows.length, 14, 'заголовок и 13 настроек')
     assert.ok(table.split('\n').length <= 30)
-    // Спека 017: ключи обсуждения видны в таблице с текущим значением.
     assert.match(table, /\| opinions \| on \| off · on · auto \|/)
     assert.match(table, /\| roles \| analyst,qa \| auto · /)
     assert.equal(table.includes('undefined'), false, 'у мнений нет пустой строки: умолчания off и auto')
@@ -93,10 +80,9 @@ export async function run({ test, tmp }) {
   await test('мастер настроек: варианты ключа и значения, применение', () => {
     const config = { review: 'advisory', projectMaxLines: 60 }
     const keys = wizardKeyOptions(config)
-    assert.equal(keys.length, 13, '12 ключей и «ничего не менять»')
+    assert.equal(keys.length, 14, '13 ключей и «ничего не менять»')
     assert.ok(keys.some((option) => option.label === 'ничего не менять'))
     assert.ok(keys.find((option) => option.label === 'review').description.includes('advisory'))
-    // Ключи обсуждения (спека 017): умолчания off и auto названы в описании.
     assert.ok(keys.find((option) => option.label === 'opinions').description.includes('off'))
     assert.ok(keys.find((option) => option.label === 'roles').description.includes('auto'))
 
@@ -104,10 +90,8 @@ export async function run({ test, tmp }) {
     assert.ok(values.some((option) => option.label === 'advisory (текущее)'))
     assert.ok(values.some((option) => option.label === 'blocking'))
 
-    // opinions: три режима, текущий помечен.
     const modes = wizardValueOptions({ opinions: 'auto' }, 'opinions').map((option) => option.label)
     assert.deepEqual(modes, ['off', 'on', 'auto (текущее)'])
-    // roles: auto и каждая роль словаря — набор собирается в поле ответа.
     const roles = wizardValueOptions(config, 'roles').map((option) => option.label)
     assert.equal(roles[0], 'auto (текущее)')
     for (const id of ['analyst', 'techlead', 'tester', 'devops', 'designer', 'frontend', 'backend', 'data']) {
@@ -138,8 +122,6 @@ export async function run({ test, tmp }) {
     assert.ok(parseSettingsArg('slicesPerRun=-1').error !== undefined)
   })
 
-  // --- Спека 017: режим обсуждения и роли ---
-
   await test('режим обсуждения: off|on|auto разбирается, другое значение отвергается', () => {
     for (const mode of ['off', 'on', 'auto']) {
       const parsed = parseSettingsArg(`opinions=${mode}`)
@@ -147,7 +129,6 @@ export async function run({ test, tmp }) {
       assert.deepEqual(parsed.patch, { opinions: mode })
       assert.equal(parsed.value, mode)
     }
-    // То же через settingsValue: конфиг отдаёт ровно то, что записано.
     assert.equal(settingsValue({ opinions: 'auto' }, 'opinions'), 'auto')
     const bad = parseSettingsArg('opinions=sometimes')
     assert.ok(bad.error !== undefined, 'opinions=sometimes должен отвергаться')
@@ -158,20 +139,17 @@ export async function run({ test, tmp }) {
     const parsed = parseSettingsArg('roles=auto')
     assert.equal(parsed.mode, 'set', parsed.error)
     assert.deepEqual(parsed.patch, { roles: 'auto' })
-    // Умолчание и `auto` — одно и то же: выбор отдан модели.
     assert.equal(settingsValue({}, 'roles'), 'auto')
     assert.equal(settingsValue({ roles: 'auto' }, 'roles'), 'auto')
     assert.deepEqual(pickRoles(parsed.patch.roles), ROLE_IDS)
   })
 
   await test('AC-006: roles=analyst,qa — список id разбирается и ограничивает роли', () => {
-    // Дословный образец из спеки: `qa` есть в словаре рядом с `tester`.
     assert.equal(ROLE_IDS.includes('qa'), true, 'в словаре нет роли qa')
     const parsed = parseSettingsArg('roles=analyst,qa')
     assert.equal(parsed.mode, 'set', parsed.error)
     assert.equal(parsed.patch.roles, 'analyst,qa')
     assert.deepEqual(pickRoles(parsed.patch.roles), ['analyst', 'qa'])
-    // Пробелы и регистр не мешают, повторы схлопываются, порядок ввода сохраняется.
     const spaced = parseSettingsArg('roles= Analyst , QA ')
     assert.equal(spaced.error, undefined, spaced.error)
     assert.equal(spaced.patch.roles, 'analyst,qa')
@@ -185,12 +163,10 @@ export async function run({ test, tmp }) {
     assert.equal(parsed.patch, undefined, 'неверное значение не должно попасть в патч')
     assert.match(parsed.error, /quux/)
     for (const id of ROLE_IDS) assert.ok(parsed.error.includes(id), `в ошибке нет роли ${id}`)
-    // Один неизвестный id в списке — тоже отказ, перечислены все допустимые.
     const mixed = parseSettingsArg('roles=analyst,quux')
     assert.ok(mixed.error !== undefined)
     assert.match(mixed.error, /quux/)
     for (const id of ROLE_IDS) assert.ok(mixed.error.includes(id), `в ошибке нет роли ${id}`)
-    // Ошибка видна и в подсказке мастеру: applyAnswer не пропускает quux.
     assert.ok(applyAnswer({}, 'roles', 'quux').error !== undefined)
   })
 
@@ -202,14 +178,11 @@ export async function run({ test, tmp }) {
       assert.equal(out.kind, 'error')
       assert.match(out.text, /quux/, 'в отказе назван виновник')
       for (const id of ROLE_IDS) assert.ok(out.text.includes(id), `в отказе нет роли ${id}`)
-      // Конфиг не создан: значение не применилось.
       const configFile = path.join(dir, '.dspec', 'config.json')
       const exists = await readFile(configFile, 'utf8').then(() => true, () => false)
       assert.equal(exists, false, 'неверное значение не должно писать конфиг')
-      // Контроль: верный список применяется и виден в таблице.
       const ok = await settingsCommand(commandContext, invocation, { workspace: dir, rest: 'roles=analyst,qa' })
       assert.equal(ok.kind, 'success', ok.text)
-      // Спека 018: область значения видна третьей ячейкой строки.
       assert.match(ok.text, /\| roles \| analyst,qa \|[^|\n]*\|[^|\n]*\| common \|/)
       const saved = JSON.parse(await readFile(configFile, 'utf8'))
       assert.equal(saved.roles, 'analyst,qa')
@@ -217,32 +190,18 @@ export async function run({ test, tmp }) {
   })
 
   await test('действующий режим: settingsValue + effectiveOpinions учитывают настройку', () => {
-    // AC-001/AC-002: настройка opinions задаёт умолчание, состояние спеки сильнее.
     assert.equal(effectiveOpinions({}, { opinions: settingsValue({ opinions: 'on' }, 'opinions') }), 'on')
     assert.equal(effectiveOpinions({}, { opinions: settingsValue({ opinions: 'auto' }, 'opinions') }), 'auto')
-    // Без настройки — off (умолчание settingsValue).
     assert.equal(effectiveOpinions({}, { opinions: settingsValue({}, 'opinions') }), 'off')
-    // /dspec discuss (state.opinions) перебивает настройку.
     assert.equal(effectiveOpinions({ opinions: false }, { opinions: settingsValue({ opinions: 'on' }, 'opinions') }), 'off')
     assert.equal(effectiveOpinions({ opinions: true }, { opinions: settingsValue({ opinions: 'auto' }, 'opinions') }), 'on')
-    // Значение из settingsValue сохраняется строкой — валидный режим, а не мусор.
     const parsed = parseSettingsArg('opinions=auto')
     assert.equal(effectiveOpinions({}, { opinions: parsed.patch.opinions }), 'auto')
   })
 
   await test('M4: settingsText печатает таблицу настроек', () => {
-    const text = settingsText({
-      evidence: 'required',
-      review: 'advisory',
-      reviewMinSlices: 5,
-      slicesPerRun: 0,
-      maxSubagentsPerRun: 0,
-      regressionSlice: false,
-      batching: 'slice',
-      projectMaxLines: 60,
-      projectMaxBytes: 6144,
-      orchestrator: { reasoningEffort: 'high' },
-    })
+    const text = settingsText({ evidence: 'required', review: 'advisory', reviewMinSlices: 5, slicesPerRun: 0, maxSubagentsPerRun: 0,
+      regressionSlice: false, batching: 'slice', projectMaxLines: 60, projectMaxBytes: 6144, orchestrator: { reasoningEffort: 'high' } })
     assert.match(text, /Настройка \| Сейчас \| Варианты \| Что меняет/)
     assert.match(text, /\| review \| advisory \| off · advisory · blocking \|/)
     assert.match(text, /\| batching \| slice \|/)
@@ -304,8 +263,6 @@ export async function run({ test, tmp }) {
     })
   })
 
-  // --- Спека 018: настройки в попапе и общие значения по умолчанию ---
-
   await test('018/T-003: spec <k>=<v> пишет state.json спеки, конфиг цел, стадия и одобрение не теряются', async () => {
     await specCase('dspec-spec-settings-', async (dir, specDir) => {
       const stateFile = path.join(specDir, 'state.json')
@@ -315,24 +272,15 @@ export async function run({ test, tmp }) {
 
       const out = await run('spec review=blocking')
       assert.equal(out.kind, 'success', out.text)
-      // AC-002: таблица команды сразу показывает новое значение и его область.
       assert.match(out.text, /\| review \| blocking \|[^|\n]*\|[^|\n]*\| spec \|/)
 
-      const state = JSON.parse(await readFile(stateFile, 'utf8'))
-      assert.equal(state.settings.review, 'blocking')
-      // FR-002/AC-003: общий конфиг не тронут — его вовсе не создали.
+      const state = JSON.parse(await readFile(stateFile, 'utf8')); assert.equal(state.settings.review, 'blocking')
       assert.equal(await readOrNothing(configFile), '', 'значение спеки не пишет общий конфиг')
-      // Стадия и одобрение пережили запись настройки.
-      assert.equal(state.stage, 'working')
-      assert.equal(state.approvedAt, '2026-12-06T09:00:00.000Z')
+      assert.equal(state.stage, 'working'); assert.equal(state.approvedAt, '2026-12-06T09:00:00.000Z')
       assert.notEqual(await readOrNothing(stateFile), saved)
 
-      // Прежние формы команды пишут в `.dspec/config.json`, а не в спеку.
-      const common = await run('review=advisory')
-      assert.equal(common.kind, 'success', common.text)
-      const config = JSON.parse(await readFile(configFile, 'utf8'))
-      assert.equal(config.review, 'advisory')
-      // Своё значение спеки сильнее общего: спека его не потеряла (AC-005).
+      const common = await run('review=advisory'); assert.equal(common.kind, 'success', common.text)
+      const config = JSON.parse(await readFile(configFile, 'utf8')); assert.equal(config.review, 'advisory')
       assert.equal(JSON.parse(await readFile(stateFile, 'utf8')).settings.review, 'blocking')
       assert.match(common.text, /\| review \| blocking \|[^|\n]*\|[^|\n]*\| spec \|/)
     })
@@ -344,13 +292,11 @@ export async function run({ test, tmp }) {
     assert.equal(spec.scope, 'spec')
     assert.equal(spec.key, 'review')
     assert.deepEqual(spec.patch, { review: 'blocking' })
-    // Прежние формы: `key=value` — общее, пустой аргумент и show — таблица.
     assert.equal(parseSettingsArg('review=blocking').scope, 'common')
     assert.equal(parseSettingsArg('default review=blocking').scope, 'common')
     assert.equal(parseSettingsArg('').mode, 'show')
     assert.equal(parseSettingsArg('show').mode, 'show')
     assert.equal(parseSettingsArg('edit').mode, 'edit')
-    // `spec` с недопустимым значением отвергается тем же парсером (AC-007).
     const bad = parseSettingsArg('spec review=bad')
     assert.match(bad.error, /off, advisory, blocking/)
     assert.equal(bad.patch, undefined)
@@ -362,19 +308,16 @@ export async function run({ test, tmp }) {
       const stateFile = path.join(specDir, 'state.json')
       const run = settingsRunner(dir)
 
-      // AC-004: сохранение как общее пишет `.dspec/config.json`.
       const common = await run('default batching=all')
       assert.equal(common.kind, 'success', common.text)
       assert.equal(JSON.parse(await readFile(configFile, 'utf8')).batching, 'all')
       assert.match(common.text, /\| batching \| all \|[^|\n]*\|[^|\n]*\| common \|/)
 
-      // AC-005: своё значение спеки сильнее общего — после смены общего оно прежнее.
       await run('spec batching=slice')
       await run('default batching=all')
       const scoped = await run('show')
       assert.match(scoped.text, /\| batching \| slice \|[^|\n]*\|[^|\n]*\| spec \|/)
 
-      // AC-008: сброс удаляет собственное значение — действует общее.
       const reset = await run('spec reset batching')
       assert.equal(reset.kind, 'success', reset.text)
       assert.match(reset.text, /\| batching \| all \|[^|\n]*\|[^|\n]*\| common \|/)
@@ -383,18 +326,74 @@ export async function run({ test, tmp }) {
       assert.equal(state.stage, 'working', 'сброс не теряет стадию')
       assert.equal(state.approvedAt, '2026-12-06T09:00:00.000Z', 'сброс не теряет одобрение')
 
-      // AC-007: недопустимое значение отвергает и команда, и парсер попапа.
       const rejected = await run('spec review=bad')
       assert.equal(rejected.kind, 'error')
       assert.match(rejected.text, /off, advisory, blocking/)
       assert.match(parseSettingsArg('spec review=bad').error, /off, advisory, blocking/)
-      // В state.json значение не попало.
       assert.equal(JSON.parse(await readFile(stateFile, 'utf8')).settings?.review, undefined)
 
-      // Без активной спеки сбрасывать нечего: отказ, файлы не меняются.
       const idle = createCommandContext({ ctx: { get: () => undefined }, config: { ...DEFAULTS } })
       const ghost = await settingsCommand(idle, { agent: { session: { header: { id: 'ghost', cwd: dir } } } }, { workspace: dir, rest: 'spec reset batching' })
       assert.equal(ghost.kind, 'error')
+    })
+  })
+
+  // --- Спека 030: verbosity (FR-001, AC-001…AC-004) ---
+  await test('030/AC-001…AC-004: verbosity — разбор, умолчание full, слои spec → common → full', () => {
+    assert.equal(DEFAULTS.verbosity, 'full'); assert.equal(settingsValue({}, 'verbosity'), 'full')
+    const row = readEffectiveSettings({}).find((i) => i.key === 'verbosity')
+    assert.deepEqual([row.value, row.scope, row.storage], ['full', 'default', 'default'])
+    assert.equal(settingsTableFor({ defaults: {} }).includes('undefined'), false)
+    assert.match(settingsTableFor({ defaults: {} }), /\| verbosity \| full \| full · brief · minimal \|[^|\n]*\| default \|/)
+    assert.match(settingsText({}), /\| verbosity \| full \| full · brief · minimal \|/)
+    for (const v of ['full', 'brief', 'minimal']) {
+      const p = parseSettingsArg('verbosity=' + v)
+      assert.equal(p.mode, 'set', p.error); assert.deepEqual(p.patch, { verbosity: v }); assert.equal(p.scope, 'common')
+      assert.match(settingsTable({ verbosity: v }), new RegExp('\\| verbosity \\| ' + v + ' \\|'))
+      const w = wizardValueOptions({ verbosity: v }, 'verbosity').map((o) => o.label)
+      assert.deepEqual(w, ['full', 'brief', 'minimal'].map((x) => (x === v ? x + ' (текущее)' : x)))
+      const a = applyAnswer({}, 'verbosity', v + ' (текущее)'); assert.equal(a.error, undefined); assert.deepEqual(a.patch, { verbosity: v })
+    }
+    const key = wizardKeyOptions({}).find((o) => o.label === 'verbosity'); assert.ok(key !== undefined && key.description.includes('full'))
+    const bad = parseSettingsArg('verbosity=loud'); assert.ok(bad.error !== undefined); assert.match(bad.error, /full, brief, minimal/); assert.equal(bad.patch, undefined)
+    assert.equal(applyAnswer({}, 'verbosity', 'loud').error, bad.error)
+    const sp = parseSettingsArg('spec verbosity=brief'); assert.deepEqual([sp.scope, sp.patch.verbosity], ['spec', 'brief'])
+    assert.match(parseSettingsArg('spec verbosity=loud').error, /full, brief, minimal/)
+    const eff = (d, c, s) => { const r = readEffectiveSettings({ defaults: d, common: c, specState: { settings: s } }).find((i) => i.key === 'verbosity'); return [r.value, r.scope] }
+    assert.deepEqual(eff({ verbosity: 'full' }, { verbosity: 'brief' }, { verbosity: 'minimal' }), ['minimal', 'spec'])
+    assert.deepEqual(eff({ verbosity: 'full' }, { verbosity: 'brief' }, { verbosity: 'full' }), ['full', 'spec'])
+    assert.deepEqual(eff({ verbosity: 'full' }, { verbosity: 'brief' }, {}), ['brief', 'common'])
+    assert.deepEqual(eff({ verbosity: 'full' }, {}, {}), ['full', 'default']); assert.deepEqual(eff({}, {}, {}), ['full', 'default'])
+  })
+  await test('030/AC-002/AC-004: команда настроек пишет verbosity в спеку и общее, показывает область, сбрасывает', async () => {
+    await specCase('dspec-verbosity-', async (dir, specDir) => {
+      const configFile = path.join(dir, '.dspec', 'config.json'), stateFile = path.join(specDir, 'state.json'), run = settingsRunner(dir)
+      const saved = await readOrNothing(stateFile), spec = await run('spec verbosity=brief')
+      assert.equal(spec.kind, 'success', spec.text); assert.match(spec.text, /verbosity: full → brief \(значение спеки\)/)
+      assert.match(spec.text, /\| verbosity \| brief \|[^|\n]*\|[^|\n]*\| spec \|/)
+      assert.equal(JSON.parse(await readFile(stateFile, 'utf8')).settings.verbosity, 'brief')
+      assert.equal(await readOrNothing(configFile), '', 'значение спеки не пишет общий конфиг'); assert.notEqual(await readOrNothing(stateFile), saved)
+      const common = await run('verbosity=minimal'); assert.equal(common.kind, 'success', common.text)
+      assert.equal(JSON.parse(await readFile(configFile, 'utf8')).verbosity, 'minimal')
+      assert.match(common.text, /\| verbosity \| brief \|[^|\n]*\|[^|\n]*\| spec \|/)
+      assert.equal(JSON.parse(await readFile(stateFile, 'utf8')).settings.verbosity, 'brief')
+      assert.equal((await run('default verbosity=minimal')).kind, 'success')
+      const reset = await run('spec reset verbosity'); assert.equal(reset.kind, 'success', reset.text)
+      assert.match(reset.text, /\| verbosity \| minimal \|[^|\n]*\|[^|\n]*\| common \|/)
+      const state = JSON.parse(await readFile(stateFile, 'utf8')); assert.equal(state.settings?.verbosity, undefined); assert.equal(state.stage, 'working')
+      await writeFile(configFile, '{}', 'utf8'); const rejected = await run('verbosity=loud'); assert.equal(rejected.kind, 'error')
+      assert.match(rejected.text, /full, brief, minimal/); assert.equal(JSON.parse(await readFile(configFile, 'utf8')).verbosity, undefined)
+    })
+  })
+  await test('030/AC-004: слои с диска — spec full поверх общего brief, затем сброс', async () => {
+    await specCase('dspec-verbosity-layers-', async (dir, specDir) => {
+      const value = async () => readEffectiveSettings(await readSettingsLayers(dir, { ...DEFAULTS }, specDir)).find((i) => i.key === 'verbosity').value
+      const row = async () => readEffectiveSettings(await readSettingsLayers(dir, { ...DEFAULTS }, specDir)).find((i) => i.key === 'verbosity')
+      assert.equal(await value(), 'full'); await writeConfig(dir, DEFAULTS.configFile, { verbosity: 'full' }); assert.deepEqual([(await row()).value, (await row()).scope], ['full', 'common']); await writeConfig(dir, DEFAULTS.configFile, parseSettingsArg('verbosity=brief').patch)
+      assert.equal(await value(), 'brief'); const parsed = parseSettingsArg('spec verbosity=full')
+      await writeSpecState(specDir, withSpecSetting({}, parsed.key, parsed.value)); assert.equal(await value(), 'full')
+      await writeSpecState(specDir, withoutSpecSetting({ settings: { verbosity: 'full' } }, 'verbosity')); assert.equal(await value(), 'brief')
+      await writeFile(path.join(dir, '.dspec', 'config.json'), '{}', 'utf8'); assert.equal(await value(), 'full')
     })
   })
 }

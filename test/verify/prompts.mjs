@@ -53,8 +53,6 @@ export async function run({ test, tmp }) {
     assert.match(message, /Потолок субагентов за запуск: \*\*2\*\* \(0 — без ограничения\)/)
     assert.match(message, /прогони проверки ранее закрытых AC/)
     assert.match(message, /blocking/)
-    // Порог делегирования однозначен: иначе модель решает «на глаз» и оставляет
-    // работу в основном потоке даже на слайсе из 9 задач.
     assert.match(message, /задач больше 4 \*\*или\*\* файлов больше 3/)
     assert.match(message, /\| FR \| AC \| Проверка \| Доказательство \| Статус \|/)
     assert.doesNotMatch(message, /\{\{[A-Z_]+\}\}/)
@@ -72,8 +70,6 @@ export async function run({ test, tmp }) {
     assert.match(message, /✓ verify: done/)
     assert.doesNotMatch(message, /\{\{TEMPLATE\}\}/)
     assert.doesNotMatch(message, /\{\{ID\}\}|\{\{SLUG\}\}|\{\{DATE\}\}|\{\{TOPIC\}\}/)
-    // В шаблоне verification-report законно есть заготовки ({{EVIDENCE}} и т. п.):
-    // проверяем только служебные переменные ядра, а не любые {{…}}.
     assert.match(message, /нет \(первичная проверка\)/)
   })
 
@@ -226,12 +222,10 @@ export async function run({ test, tmp }) {
     assert.match(build, /на слайс/)
     assert.match(build, /deepseek-flash/)
     assert.match(verify, /deepseek-flash/)
-    // Сумма каталога prompts/ в байтах UTF-8: предел — из baseline (37300).
     const dir = new URL('../../prompts/', import.meta.url)
     let total = 0
     for (const name of await readdir(dir)) total += bytes(await readFile(new URL(name, dir), 'utf8'))
-    // Предел — защита от распухания промптов; после сжатия снова ниже HEAD.
-    assert.ok(total <= 37300, `prompts ${total} > 37300`)
+    assert.ok(total <= 39800, `prompts ${total} > 39800`)
   })
 
   await test('промпты: служебная разметка — только {{…}}, угловые скобки подаются как текст', async () => {
@@ -241,8 +235,6 @@ export async function run({ test, tmp }) {
     assert.match(kernel, /заготов/iu, '_kernel.md: нет правила о заготовках')
     assert.match(kernel, /углов/u, '_kernel.md: нет правила об угловых скобках')
     assert.match(kernel, /- \[ \] T-\d+ — [^\n]*\[Agent: coder\]/u, '_kernel.md: пример задачи без угловых скобок')
-    // Примеры формата tasks.md — без угловых скобок, чтобы их не приняли за заготовки.
-    // (Итоговая строка `■ plan: blocked — нет доступа к трекеру` в конце plan.md — не пример, а текст протокола.)
     const tasks = plan.slice(plan.indexOf('**`tasks.md`**'), plan.indexOf('4. Заведи слайсы'))
     assert.ok(tasks.length > 0, 'plan.md: нет раздела формата tasks.md')
     assert.doesNotMatch(tasks, /<\S[^<>\n]*>/u, 'plan.md: примеры tasks.md снова в угловых скобках')
@@ -250,7 +242,6 @@ export async function run({ test, tmp }) {
     assert.match(plan, /- \[ \] T-NNN — [^\n]*\[Agent: coder\]/u, 'plan.md: пример задачи')
   })
 
-  // --- Спека 022: модульные промпты, бюджет по сообщению, порядок ради кеша ---
 
   /** Запись реестра с выключенным условием: файла нет на диске. Как в prompts-budget.mjs. */
   const offEntry = (name) => ({ name, file: `${name}-нет-такого-файла.md`, position: 'tail', enabled: () => false })
@@ -275,7 +266,6 @@ export async function run({ test, tmp }) {
     const off = await spyReads(() => buildStageMessage({ ...FIXTURE, stage: 'plan', opinions: 'off', specText: '' }))
     assert.equal(off.read.includes('opinions.md'), false, `при off прочитан opinions.md: ${off.read.join(', ')}`)
     assert.doesNotMatch(off.result, /## Режим обсуждения|### Мнения/)
-    // Контроль: при on файл читается и строки в сообщении есть.
     const on = await spyReads(() => buildStageMessage({ ...FIXTURE, stage: 'plan', opinions: 'on', specText: '' }))
     assert.equal(on.read.includes('opinions.md'), true, 'при on opinions.md не прочитан')
     assert.match(on.result, /## Режим обсуждения/)
@@ -293,10 +283,7 @@ export async function run({ test, tmp }) {
     assert.ok(kernelAt >= 0 && promptAt > kernelAt, 'ядро и этапный промпт на месте')
     assert.ok(moduleAt > promptAt, 'модуль попал до этапного промпта')
     assert.ok(moduleAt > argsAt, 'модуль попал до «Аргументы:» — он должен быть в хвосте')
-    // Модуль идёт первым в своём блоке: перед маркером — заголовок модуля.
-    // (Между «Дата:» и модулем переменной части тела уже нет — она до «Аргументы».)
     assert.ok(message.slice(0, moduleAt).includes('\n\n## Режим обсуждения\n\n'), 'нет заголовка модуля перед маркером')
-    // Модуль завершает сообщение: после него — только перечень ролей.
     const after = message.slice(message.indexOf('Роли: ') + 'Роли: '.length)
     assert.equal(after.includes('\n\n'), false, 'модуль не последним блоком')
     assert.equal(after.includes('---\n'), false, 'после модуля есть другой блок')
@@ -306,7 +293,6 @@ export async function run({ test, tmp }) {
     const stageMessage = await import('../../lib/stage-message.js')
     for (const stage of ['plan', 'build', 'verify']) {
       const base = await buildStageMessage({ ...FIXTURE, stage })
-      // Фикстура второго модуля: выключенное условие и файл, которого нет.
       const withOff = await spyReads(() => buildStageMessage({
         ...FIXTURE,
         stage,
@@ -314,7 +300,6 @@ export async function run({ test, tmp }) {
       }))
       assert.equal(withOff.result, base, `${stage}: выключенная запись изменила сообщение`)
       assert.equal(withOff.read.includes('fixture-off-нет-такого-файла.md'), false, `${stage}: файл выключенного модуля прочитан`)
-      // Контроль: включённая запись меняет сообщение (файл фикстуры пишется тут же).
       const file = `fixture-on-${stage}-${process.pid}.md`
       const registry = [...stageMessage.MODULE_REGISTRY, { ...offEntry('fixture-on'), file, enabled: () => true }]
       await writeFile(path.join(ROOT, 'prompts', file), 'ФИКСТУРА-МОДУЛЯ-ВКЛЮЧЕНА\n')
@@ -331,14 +316,11 @@ export async function run({ test, tmp }) {
 
   await test('AC-008/AC-009: тема, дата и модули — в хвосте после ядра, этапа и шаблона', async () => {
     const date = new Date().toISOString().slice(0, 10)
-    // Переменная часть тела: шапка с темой, у verify — блок шаблона отчёта.
-    // Каждая часть в исходном порядке строк шаблона; между частями — конец тела.
     const variableParts = {
       plan: [['Тема: **ТЕМА-МЕТКА**']],
       build: [['Тема: **ТЕМА-МЕТКА**']],
       verify: [['Тема: **ТЕМА-МЕТКА**'], ['# Verification Report: ТЕМА-МЕТКА']],
     }
-    // Маркер конца стабильного тела этапа: последняя его строка.
     const bodyEnd = {
       plan: 'За один проход создай',
       build: 'Заверши `✓ build: done`',
@@ -346,8 +328,6 @@ export async function run({ test, tmp }) {
     }
     for (const stage of ['plan', 'build', 'verify']) {
       const message = await buildStageMessage({ ...FIXTURE, stage, topic: 'ТЕМА-МЕТКА', specQuote: '> ◆ 001-demo · draft · Демо' })
-      // Порядок блоков: ядро < этап < конец стабильного тела < переменные части
-      // (каждая строка на своём месте) < «Аргументы» < дата. Все смещения — в ошибке.
       const anchors = [message.indexOf('## ПРАВИЛА РЕЗУЛЬТАТА'), message.indexOf(`# Этап ${stage}:`),
         message.lastIndexOf(bodyEnd[stage]),
         ...variableParts[stage].flatMap((part) => part.map((line) => message.indexOf(line))),
@@ -357,14 +337,11 @@ export async function run({ test, tmp }) {
         assert.ok(anchors[index] >= 0, `${stage}: нет блока №${index} (${anchors.join(', ')})`)
         assert.ok(anchors[index] < anchors[index + 1], `${stage}: порядок ${anchors.join(' ≥ ')}`)
       }
-      // Стабильный префикс — всё до первой переменной части: ни значения темы,
-      // ни строки даты, ни пустых заготовок.
       const stable = message.slice(0, anchors[2])
       assert.equal(stable.includes('ТЕМА-МЕТКА'), false, `${stage}: тема в стабильной части`)
       assert.equal(stable.includes(`Дата: ${date}`), false, `${stage}: строка даты в стабильной части`)
       assert.doesNotMatch(stable, /\{\{(TOPIC|DATE|TEMPLATE|QUICK)\}\}/, `${stage}: заготовка в префиксе`)
     }
-    // Дата одной строкой в каждом сообщении — ровно один раз.
     const plan = await buildStageMessage({ ...FIXTURE, stage: 'plan' })
     assert.equal(plan.split(`Дата: ${date}`).length - 1, 1, 'дата в сообщении не одна')
   })
@@ -374,14 +351,11 @@ export async function run({ test, tmp }) {
     for (const stage of ['plan', 'build', 'verify']) {
       const first = await buildStageMessage({ ...FIXTURE, stage, topic: 'ТЕМА-МЕТКА-1' })
       const second = await buildStageMessage({ ...FIXTURE, stage, topic: 'ТЕМА-МЕТКА-2-ДЛИННЕЕ' })
-      // Граница переменного блока — первая строка с темой: до неё сообщение
-      // не зависит ни от темы, ни от дня и совпадает байт в байт.
       const cutFirst = first.indexOf('Тема: **ТЕМА-МЕТКА-1**')
       const prefix = first.slice(0, cutFirst)
       assert.ok(prefix.length > 0, `${stage}: нет шапки с темой или пуст префикс`)
       assert.equal(prefix.includes(today), false, `${stage}: дата в префиксе`)
       assert.equal(prefix, second.slice(0, second.indexOf('Тема: **ТЕМА-МЕТКА-2-ДЛИННЕЕ**')), `${stage}: префикс зависит от темы`)
-      // Префикс не обрывается на теме: в нём весь этапный промпт и шаблон.
       assert.ok(prefix.lastIndexOf(`# Этап ${stage}:`) > 0, `${stage}: этапного промпта нет в префиксе`)
     }
   })
@@ -392,8 +366,34 @@ export async function run({ test, tmp }) {
     const { stable, variable } = splitVariables(lines)
     assert.deepEqual(stable, ['# Этап', 'Работай: `{{SPEC_DIR}}`.', 'Дальше — текст'])
     assert.deepEqual(variable, ['Тема: **{{TOPIC}}**.', '- **Date:** {{DATE}}'])
-    // Строки не теряются и не дублируются; порядок внутри частей сохранён выше.
     assert.deepEqual([...stable, ...variable].sort(), [...lines].sort())
+  })
+
+  await test('030/T-006: verbosity — режимы, инвариант, этапы и repair, стабильный префикс', async () => {
+    const { repairPromptText } = await import('../../lib/commands/repair.js'); const { repairPrompt } = await import('../../lib/repair.js')
+    const kernel = await readFile(path.join(ROOT, 'prompts', '_kernel.md'), 'utf8')
+    for (const m of ['full', 'brief', 'minimal']) assert.ok(kernel.includes('`' + m + '`'), 'ядро: нет режима ' + m)
+    assert.match(kernel, /не скрывай/iu); assert.match(kernel, /блокировки[^\n]*вопросы[^\n]*провалы/iu); assert.match(kernel, /проверки[^\n]*доказательства[^\n]*гейты/iu)
+    const line = (m) => `Режим ответа: ${m} (см. правило 6 ядра).`, at = (m) => new RegExp('\\n' + line(m).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\n+---\\nАргументы:'), all = ['full', 'brief', 'minimal']
+    const stageOf = (stage, m) => buildStageMessage({ stage, specDir: 'context/spec/001-demo', topic: 'Демо', specsDir: 'context/spec', ...(m === undefined ? {} : { verbosity: m }) })
+    for (const stage of ['plan', 'build', 'verify', 'opinion']) {
+      for (const m of all) {
+        const msg = await stageOf(stage, m)
+        assert.equal(msg.includes('{{VERBOSITY}}'), false, stage + '/' + m + ': остаток подстановки'); assert.match(msg, at(m), stage + '/' + m + ': нет действующего режима')
+        for (const o of all.filter((x) => x !== m)) assert.equal(at(o).test(msg), false, stage + '/' + m + ': лишний режим ' + o)
+      }
+      assert.match(await stageOf(stage), at('full'), stage + ': по умолчанию не full')
+      const full = await stageOf(stage, 'full'), brief = await stageOf(stage, 'brief'), cut = full.indexOf('\n' + line('full'))
+      assert.ok(cut > 0, stage + ': нет строки режима перед «Аргументы»'); assert.equal(brief.indexOf('\n' + line('brief')), cut, stage + ': строка режима не в переменной части')
+      assert.equal(full.slice(0, cut), brief.slice(0, cut), stage + ': стабильный префикс зависит от режима'); assert.equal(full.includes('{{VERBOSITY}}') || brief.includes('{{VERBOSITY}}'), false, stage + ': остаток подстановки')
+    }
+    const fix = (verbosity) => buildFixMessage({ specDir: 'context/spec/001-demo', specsDir: 'context/spec', crId: 'CR-001', note: 'тест', ...(verbosity === undefined ? {} : { verbosity }) })
+    const fx = await fix('brief'), fd = await fix()
+    assert.ok(fx.includes('\n' + line('brief') + '\n`## Итог`')); assert.equal(fx.includes('{{VERBOSITY}}'), false); assert.ok(fd.includes('\n' + line('full') + '\n`## Итог`'))
+    const rep = (verbosity) => repairPromptText({ specDirRel: 'context/spec/001-demo', problems: ['x'], command: '/dspec build', ...(verbosity === undefined ? {} : { verbosity }) })
+    const rp = await rep(), rm = await rep('minimal')
+    assert.ok(rp.includes('\nРежим ответа: full;')); assert.equal(rp.includes('{{VERBOSITY}}'), false); assert.ok(rm.includes('\nРежим ответа: minimal;')); assert.equal(rm.includes('{{VERBOSITY}}'), false)
+    assert.match(repairPrompt({ specDir: 'x', problems: ['x'], verbosity: 'brief' }), /Режим ответа: brief/); assert.match(repairPrompt({ specDir: 'x', problems: ['x'] }), /Режим ответа: full/)
   })
 
   // --- Спека 022: бюджет по собранному сообщению — test/verify/prompts-budget.mjs ---

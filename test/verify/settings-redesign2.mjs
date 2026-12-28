@@ -140,8 +140,8 @@ export async function run({ test }) {
     assert.equal(pop.split("className: 'dspec-popover-head'").length - 1, 1)
   })
 
-  await test('027/Slice7/T-026/AC-023: подсказка каждой из 12 настроек — суть, затем опции с пояснениями', () => {
-    assert.equal(SETTINGS_SPEC.length, 12)
+  await test('027/Slice7/T-026/AC-023: подсказка каждой из 13 настроек — суть, затем опции с пояснениями', () => {
+    assert.equal(SETTINGS_SPEC.length, 13)
     const settings = readEffectiveSettings({})
     for (const item of settings) {
       const entry = SETTINGS_SPEC.find((e) => e.key === item.key)
