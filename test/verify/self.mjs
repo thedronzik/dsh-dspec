@@ -28,7 +28,8 @@ export async function run({ test }) {
 
     const setsDir = path.join(root, 'test', 'verify')
     const sets = (await readdir(setsDir)).filter((name) => name.endsWith('.mjs'))
-    const names = sets.filter((name) => name !== 'panel-stub.mjs').sort()
+    // status-fixtures.mjs — общие фикстуры контракта dspecStatus, не набор тестов.
+    const names = sets.filter((name) => name !== 'panel-stub.mjs' && name !== 'status-fixtures.mjs').sort()
     assert.ok(names.length >= 5, `наборов ${names.length}, ожидалось не меньше 5: ${names.join(', ')}`)
     assert.ok(names.includes('self.mjs'), 'в test/verify/ нет self.mjs')
 

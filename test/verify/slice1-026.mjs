@@ -218,9 +218,10 @@ export async function run({ test, tmp }) {
       assert.equal(done.specs[0].done, true)
       assert.equal(done.gates.gate1, 'approved')
       assert.equal(done.warnings.some((w) => /закрыто по артефакту/.test(w)), false, `лишнее предупреждение: ${done.warnings.join('; ')}`)
-      // Решение о done из state.json, а не из строки в markdown.
-      const source = await readFile(new URL('lib/panel.js', ROOT), 'utf8')
-      const warning = source.slice(source.indexOf('function acceptedByArtifactWarning'), source.indexOf('function createPanel'))
+      // Решение о done из state.json, а не из строки в markdown. Спека 029
+      // вынесла предупреждение в helper панели `panel-facts.js`.
+      const source = await readFile(new URL('lib/panel-facts.js', ROOT), 'utf8')
+      const warning = source.slice(source.indexOf('function acceptedByArtifactWarning'), source.indexOf('function projectLineOf'))
       const warningCode = warning
         .replace(/\/\*[\s\S]*?\*\//g, '')
         .replace(/^\s*\/\/.*$/gm, '')

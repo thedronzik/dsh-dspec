@@ -152,6 +152,8 @@ export async function run({ test }) {
     const payloadAt = statusUi.indexOf('export function statusPayload({')
     assert.ok(payloadAt > 0, 'нет statusPayload')
     const payloadSource = statusUi.slice(payloadAt, statusUi.indexOf('\n}', payloadAt))
+    // Спека 029: statusPayload получил режим preserveUnknown для снимка; поле
+    // `status` (документный Status) в него по-прежнему не возвращается.
     assert.equal(/\bstatus\b/.test(payloadSource.replace(/\/\*[\s\S]*?\*\//g, '')), false, 'statusPayload снова знает про status')
     assert.equal(/specStatusAt/.test(panel), false, 'панель снова читает документный Status')
     assert.equal(/\bstatus:/.test(client), false, 'клиент снова пробрасывает status')
@@ -165,13 +167,14 @@ export async function run({ test }) {
     assert.match(client, /parts\.push\(payload\.stage\)/)
     assert.match(client, /stage: hasSpec \? data\.stage : '',/)
     // Стадия элемента списка — по state.json самой спеки, не по пустому state.
-    // Спека 025 (FR-005): у списка и у снимка активной спеки один источник —
-    // `stagesBySpec` (`deriveStage` по каталогу спеки), общий с /dspec.
-    assert.match(panel, /const stages = await stagesBySpec\(root, specs\)/)
-    assert.match(panel, /const stage = stages\.get\(spec\.dir\)/)
+    // Спека 029 (FR-001): список панели и активный снимок приходят из общего
+    // вычислителя `status-reader.js` (listSnapshots/getSnapshot + presentSnapshot).
+    assert.match(panel, /const snapshots = await listSnapshots\(workspace, config\)/)
+    assert.match(panel, /const stage = item\.stage/)
     assert.equal(/stageFor\(dir, \{\}\)/.test(panel), false, 'стадия списка считается не по своей спеке')
     assert.match(contextSource, /export async function stagesBySpec\(root, specs\)/)
-    assert.match(contextSource, /deriveStage\(specDir, await readSpecState\(specDir\)\)/)
+    assert.match(contextSource, /stageOfSnapshot\(specDir, root\)/)
+    assert.match(contextSource, /getSnapshot\(workspace, path\.basename\(dir\)/)
     assert.equal(/state\.spec === spec\.dir \? state : \{\}/.test(contextSource), false,
       'список /dspec снова берёт стадию из общего состояния')
   })

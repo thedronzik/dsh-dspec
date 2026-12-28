@@ -66,6 +66,9 @@ import { run as runSlice5026 } from './verify/slice5-026.mjs'
 import { run as runSessionBinding } from './verify/session-binding.mjs'
 import { run as runTaskIdentity } from './verify/task-identity.mjs'
 import { run as runTaskData } from './verify/task-data.mjs'
+import { run as runStatusContract } from './verify/status-contract.mjs'
+import { run as runStatusService } from './verify/status-service.mjs'
+import { run as runStatusIntegration } from './verify/status-integration.mjs'
 
 let passed = 0
 const failures = []
@@ -137,6 +140,9 @@ await runSlice5026({ test })
 await runSessionBinding({ test })
 await runTaskIdentity({ test })
 await runTaskData({ test })
+await runStatusContract({ test, tmp })
+await runStatusService({ test, tmp })
+await runStatusIntegration({ test, tmp })
 
 await rm(tmp, { recursive: true, force: true })
 

@@ -262,7 +262,8 @@ export async function run({ test, tmp }) {
       assert.deepEqual(Object.keys(payload.specs[0]).sort(), ['done', 'id', 'stage', 'topic'])
       // Сама спека читается файлами каталога, а не из снимка.
       assert.equal(typeof specFiles, 'function')
-      assert.match(await readFile(new URL('../../lib/panel.js', import.meta.url), 'utf8'), /deriveStage/)
+      // Спека 029: панель считает стадию через общий вычислитель снимка.
+      assert.match(await readFile(new URL('../../lib/panel.js', import.meta.url), 'utf8'), /listSnapshots/)
     } finally {
       await rm(workspace, { recursive: true, force: true })
     }
