@@ -127,9 +127,10 @@ export async function run({ test }) {
     assert.equal('Сохранить' === tRu('settings.makeCommon').split(' ')[0], true)
   })
 
-  await test('027-redesign: без активной спеки чип показывает dspec', () => {
+  await test('027-redesign: без активной спеки чипа нет', () => {
     const bar = slice('function SpecBar(', 'return {\n      inject:')
-    assert.match(bar, /h\('span', \{ style: styles\.summary \}, model\.header\.id === '' \? 'dspec' : model\.header\.id\)/)
+    assert.match(bar, /if \(!model\.hasSpec\) return null/)
+    assert.equal(bar.includes("model.header.id === '' ? 'dspec'"), false)
   })
 
   await test('027-redesign: попап оформлен в токенах DSH как родной', () => {

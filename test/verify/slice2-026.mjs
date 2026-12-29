@@ -42,8 +42,7 @@ export async function run({ test }) {
     assert.equal(model.header.tone, 'error')
     assert.match(model.header.hint, /AC-008/)
     const accept = model.actions.find((action) => action.key === 'accept')
-    assert.equal(accept.disabled, true)
-    assert.equal(accept.primary, false)
+    assert.equal(accept, undefined, 'при FAIL приёмка не предлагается')
     assert.equal(model.actions.filter((action) => action.primary).map((action) => action.key).join(','), 'report')
     assert.match(model.warnings.items.join(' '), /\/dspec <замечание>/)
     const en = panel.popoverModel(payload, tEn)
@@ -59,8 +58,7 @@ export async function run({ test }) {
     }), tRu)
     assert.notEqual(model.header.tone, 'error')
     const accept = model.actions.find((action) => action.key === 'accept')
-    assert.equal(accept.disabled, true)
-    assert.equal(accept.primary, false)
+    assert.equal(accept, undefined, 'при NOT TESTED приёмка не предлагается')
     assert.equal(model.actions.filter((action) => action.primary).map((action) => action.key).join(','), 'report')
   })
 
@@ -83,7 +81,8 @@ export async function run({ test }) {
       reportStatuses: { fail: ['AC-002'], notTested: [] },
     }), tRu)
     assert.equal(model.header.tone, 'ok')
-    assert.equal(model.actions.find((action) => action.key === 'accept').primary, false)
+    assert.equal(model.actions.some((action) => action.key === 'accept'), false)
+    assert.equal(model.actions.some((action) => action.primary), false)
   })
 
   await test('FR-002: панель читает FAIL/NOT TESTED из verification-report.md', async () => {

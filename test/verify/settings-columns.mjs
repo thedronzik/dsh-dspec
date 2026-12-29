@@ -36,13 +36,13 @@ export async function run({ test }) {
     assert.match(pop, /placement === null \|\| placement === undefined\s*\? styles\.popover\s*: \{ \.\.\.styles\.popover, \.\.\.placement \},/)
     assert.equal(source.includes('width: SETTINGS_POPOVER_WIDTH'), false)
     // Все страницы одной модели проходят общий dialog с одной и той же шапкой и прокруткой.
-    assert.deepEqual([...panel.popoverModel(panel.normalizePayload({ spec: '027' }), tRu).pages.names], ['actions', 'picker', 'input', 'settings'])
+    assert.deepEqual([...panel.popoverModel(panel.normalizePayload({ spec: '027' }), tRu).pages.names], ['actions', 'settings'])
     for (const [width, expected] of [[1440, 320], [800, 320], [600, 320], [584, 320], [583, 320], [480, 320], [360, 320], [344, 320], [343, 319], [320, 296], [300, 276]]) {
       const viewport = { width, height: 800 }
       for (const trigger of [{ left: 20, right: 120, top: 620, bottom: 648 }, { left: 1300, right: 1420, top: 620, bottom: 648 }, { left: 200, right: 420, top: 720, bottom: 748 }]) {
         const actions = panel.popoverPlacement({ trigger, viewport, preferredWidth: panel.POPOVER_WIDTH })
         assert.equal(actions.width, expected, `viewport=${width}`)
-        for (const page of ['actions', 'picker', 'input', 'settings']) {
+        for (const page of ['actions', 'settings']) {
           const placed = panel.popoverPlacement({ trigger, viewport, preferredWidth: panel.POPOVER_WIDTH })
           assert.equal(placed.width, actions.width, `${page}: ширина на ${width}`)
           assert.equal(placed.left, actions.left, `${page}: левый край на ${width}`)

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="dspec — лист с тремя пунктами и печатью, вариант A">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a1020"/><stop offset="1" stop-color="#13233f"/></linearGradient><linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfdff"/><stop offset="1" stop-color="#e9effb"/></linearGradient><linearGradient id="rg" gradientUnits="userSpaceOnUse" x1="156" y1="336" x2="202" y2="290"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#2fc9b4"/></linearGradient><linearGradient id="cg" gradientUnits="userSpaceOnUse" x1="288" y1="450" x2="424" y2="314"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#2fc9b4"/></linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#02060f" flood-opacity="0.45"/></filter>
+    <filter id="softS" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#02060f" flood-opacity="0.5"/></filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="110.5" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="3"/>
+  <g filter="url(#soft)">
+    <path d="M146 74 H330 L384 128 V420 A18 18 0 0 1 366 438 H146 A18 18 0 0 1 128 420 V92 A18 18 0 0 1 146 74 Z" fill="url(#paper)"/>
+    <path d="M330 74 V108 A20 20 0 0 0 350 128 H384 Z" fill="#d3ddf2"/>
+  </g>
+  <!-- three big rows: the last one is verified -->
+  <g>
+    <rect x="156" y="154" width="46" height="46" rx="14" fill="#eef3fc" stroke="#b6c5e2" stroke-width="3.4"/>
+    <rect x="222" y="168" width="104" height="18" rx="9" fill="#c8d4ec"/>
+    <rect x="156" y="222" width="46" height="46" rx="14" fill="#eef3fc" stroke="#b6c5e2" stroke-width="3.4"/>
+    <rect x="222" y="236" width="80" height="18" rx="9" fill="#c8d4ec"/>
+    <rect x="156" y="290" width="46" height="46" rx="14" fill="url(#rg)"/>
+    <rect x="222" y="304" width="92" height="18" rx="9" fill="#bccbe8"/>
+    <path d="M167.5 313.92 l12.42 14.26 l23.92 -28.75" fill="none" stroke="#ffffff" stroke-width="6.23" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- badge: big circle with a white check -->
+  <g filter="url(#softS)">
+    <circle cx="356" cy="382" r="68" fill="url(#cg)" stroke="#0a1020" stroke-width="10"/>
+  </g>
+  <path d="M326 384 l24 26 l41 -51" fill="none" stroke="#ffffff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

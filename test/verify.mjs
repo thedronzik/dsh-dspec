@@ -6,9 +6,7 @@
  * сборку промптов implement/verify и цитату этапа (test/verify/quote.mjs).
  */
 
-import { mkdtemp, rm } from 'node:fs/promises'
-import os from 'node:os'
-import path from 'node:path'
+import { cleanupTestTempRoot, testTempRoot } from './tmp.mjs'
 
 import { run as runSlug } from './verify/slug.mjs'
 import { run as runSpecFiles } from './verify/spec-files.mjs'
@@ -46,8 +44,15 @@ import { run as runPlanGate } from './verify/plan-gate.mjs'
 import { run as runPlanCommand } from './verify/plan-command.mjs'
 import { run as runPlanMessage } from './verify/plan-message.mjs'
 import { run as runPlanAutocheck } from './verify/plan-autocheck.mjs'
+import { run as runPlanGuard } from './verify/plan-guard.mjs'
+import { run as runProtocol } from './verify/protocol.mjs'
+import { run as runProjectMap } from './verify/project-map.mjs'
+import { run as runContextTool } from './verify/context-tool.mjs'
+import { run as runCheckTools } from './verify/check-tools.mjs'
+import { run as runRolesTelemetryAb } from './verify/roles-telemetry-ab.mjs'
 import { run as runClarifications } from './verify/clarifications.mjs'
 import { run as runNewGuard } from './verify/new-guard.mjs'
+import { run as runEntryContinue } from './verify/entry-continue.mjs'
 import { run as runRequest } from './verify/request.mjs'
 import { run as runResponse } from './verify/response.mjs'
 import { run as runVerbosity } from './verify/verbosity.mjs'
@@ -85,7 +90,7 @@ async function test(label, fn) {
   }
 }
 
-const tmp = await mkdtemp(path.join(os.tmpdir(), 'dspec-test-'))
+const tmp = await testTempRoot()
 
 await runSlug({ test, tmp })
 await runSpecFiles({ test, tmp })
@@ -123,8 +128,15 @@ await runPlanGate({ test, tmp })
 await runPlanCommand({ test, tmp })
 await runPlanMessage({ test, tmp })
 await runPlanAutocheck({ test, tmp })
+await runPlanGuard({ test, tmp })
+await runProtocol({ test, tmp })
+await runProjectMap({ test, tmp })
+await runContextTool({ test, tmp })
+await runCheckTools({ test, tmp })
+await runRolesTelemetryAb({ test, tmp })
 await runClarifications({ test, tmp })
 await runNewGuard({ test, tmp })
+await runEntryContinue({ test, tmp })
 await runRequest({ test, tmp })
 await runResponse({ test })
 await runVerbosity({ test, tmp })
@@ -150,7 +162,7 @@ await runStatusContract({ test, tmp })
 await runStatusService({ test, tmp })
 await runStatusIntegration({ test, tmp })
 
-await rm(tmp, { recursive: true, force: true })
+await cleanupTestTempRoot()
 
 if (failures.length > 0) {
   console.error(`FAILED ${failures.length}, passed ${passed}`)

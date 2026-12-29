@@ -3,9 +3,9 @@
  * принятая спека остаётся done после перечитывания, advisory-риски не блокируют.
  */
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { progress } from '../../lib/progress.js'
 import { progressLine } from '../../lib/progress-line.js'
@@ -41,7 +41,7 @@ export async function run({ test }) {
   })
 
   await test('FR-004: принятая спека остаётся done, прогресс не падает до 25/38', async () => {
-    const workspace = await mkdtemp(path.join(os.tmpdir(), 'dspec-026-slice4-'))
+    const workspace = await makeTestDir('dspec-026-slice4-')
     try {
       const specDir = path.join(workspace, 'context', 'spec', '001-demo')
       await mkdir(specDir, { recursive: true })

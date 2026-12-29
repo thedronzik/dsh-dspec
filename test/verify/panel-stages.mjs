@@ -35,17 +35,21 @@ export async function run({ test }) {
 
   await test('FR-002/AC-006/AC-007: основная кнопка — действие стадии', () => {
     // Спека 024: у стадии draft рычаг — план, а не создание новой спеки.
-    const expected = { draft: 'plan', ready: 'build', working: 'build', review: 'accept', done: 'status' }
+    const expected = { draft: 'plan', ready: 'build', working: 'build' }
     for (const [stage, key] of Object.entries(expected)) {
       const model = panel.popoverModel(panel.normalizePayload({ spec: '019', stage }), tRu)
       const primary = model.actions.filter((action) => action.primary)
       assert.equal(primary.length, 1, `стадия ${stage}: основная кнопка должна быть одна`)
       assert.equal(primary[0].key, key, `стадия ${stage}`)
     }
-    // Пустой снимок: основная — не команда стадии, а создание спеки.
+    const review = panel.popoverModel(panel.normalizePayload({ spec: '019', stage: 'review', report: 'r.md' }), tRu)
+    assert.equal(review.actions.filter((action) => action.primary).map((action) => action.key).join(','), 'accept')
+    // Принятая спека: движения нет.
+    const done = panel.popoverModel(panel.normalizePayload({ spec: '019', stage: 'done' }), tRu)
+    assert.equal(done.actions.some((action) => action.primary), false)
+    // Пустой снимок: попапа и действий нет.
     const empty = panel.popoverModel(panel.normalizePayload({}), tRu)
-    assert.equal(Array.from(empty.actions.filter((action) => action.primary), (action) => action.key).join(','), 'newSpec')
-    assert.equal(empty.actions.some((action) => action.kind === 'command'), false)
+    assert.equal(empty.actions.length, 0)
   })
 
   await test('AC-006: на draft основная кнопка — план с /dspec plan, а не newSpec', () => {
@@ -55,8 +59,8 @@ export async function run({ test }) {
     assert.equal(primary[0].key, 'plan')
     assert.equal(primary[0].line, '/dspec plan')
     assert.equal(primary[0].kind, 'command')
-    // «Новая спека» на draft не основная: правка идёт в эту спеку.
-    assert.equal(draft.actions.find((action) => action.key === 'newSpec').primary, false)
+    // Запуска другой спеки в попапе нет: правка идёт в эту спеку.
+    assert.equal(draft.actions.some((action) => ['newSpec', 'switch', 'session'].includes(action.key)), false)
     // Действие «план» — ровно в ряду команд, с подписью из словаря.
     const planAction = draft.actions.find((action) => action.key === 'plan')
     assert.equal(planAction.label, tRu('action.plan'))
@@ -65,16 +69,19 @@ export async function run({ test }) {
 
   await test('AC-008: инвариант «стадия → одна команда» в панели', () => {
     // Панель: у каждой стадии одна основная кнопка, и её строка — команда этапа.
-    const expected = { draft: '/dspec plan', ready: '/dspec build', working: '/dspec build', review: '/dspec accept' }
+    const expected = { draft: '/dspec plan', ready: '/dspec build', working: '/dspec build' }
     for (const [stage, line] of Object.entries(expected)) {
       const model = panel.popoverModel(panel.normalizePayload({ spec: '007', stage }), tRu)
       const primary = model.actions.filter((action) => action.primary)
       assert.equal(primary.length, 1, `стадия ${stage}: основных кнопок ${primary.length}`)
       assert.equal(primary[0].line, line, `стадия ${stage}: панель зовёт не ту команду`)
     }
-    // done закрыта принятием: командой этапа остаётся замечание обычным текстом.
+    const review = panel.popoverModel(panel.normalizePayload({ spec: '007', stage: 'review', report: 'r.md' }), tRu)
+    assert.equal(review.actions.filter((action) => action.primary).map((action) => action.key).join(','), 'accept')
+    assert.equal(review.actions.filter((action) => action.primary)[0].line, '/dspec accept')
+    // done закрыта принятием: движения нет, остаётся статус/отчёт/завершение.
     const done = panel.popoverModel(panel.normalizePayload({ spec: '007', stage: 'done' }), tRu)
-    assert.equal(done.actions.filter((action) => action.primary)[0].key, 'status')
+    assert.equal(done.actions.some((action) => action.primary), false)
     // Подписи команды плана в обоих словарях.
     assert.equal(tRu('action.plan'), 'План')
     assert.equal(tEn('action.plan'), 'Plan')

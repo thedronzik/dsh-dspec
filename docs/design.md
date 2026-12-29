@@ -7,7 +7,7 @@
 
 | Параметр | Значение |
 |---|---|
-| Команды | `/dspec new`, свободный текст, `/dspec build`, `/dspec accept`, `/dspec`, `/dspec switch`, `/dspec settings` |
+| Команды | `/dspec new`, `/dspec continue`, свободный текст, `/dspec build`, `/dspec accept`, `/dspec`, `/dspec settings` |
 | Пакет | `@thedronzik/dsh-dspec` |
 | id бандла | `dspec` |
 | Состояние | `.dspec/state.json` (настройки — `.dspec/config.json`) |
@@ -28,14 +28,17 @@
 
 | Что вводит пользователь | Что происходит | Что включает |
 |---|---|---|
-| `/dspec new <тема\|ТЗ\|ссылка>` | каталог, спека, техрешение, задачи → `draft` | три внутренних шага одним ходом |
+| `/dspec new <тема\|ТЗ\|ссылка>` | в новом чате: каталог, спека, техрешение, задачи → `draft` | три внутренних шага одним ходом |
+| `/dspec continue [id]` | в новом чате: привязать существующую спеку без хода модели | продолжение работы в чистом контексте |
 | `/dspec quick <тема>` | мелкая правка: спека (`Mode: quick`) без техспеки и слайсов → работы → отчёт по AC | проверка спеки, работы, проверка |
-| обычный текст | правка активных артефактов; без активной спеки — создание новой | CR в Change Log, сброс одобрения |
+| `/dspec <текст>` | правка активной спеки; в чистом чате без активной — создание новой | CR в Change Log, сброс одобрения |
 | `/dspec build` | до `review`: проверки → одобрение объёма → реализация → проверка AC | Г1, реализацию, проверку AC |
 | `/dspec accept` | принять отчёт и закрыть спеку | Г2 |
-| `/dspec` | статус: спеки, стадия, следующий шаг | — |
-| `/dspec switch <id>` | переключить активную спеку | — |
+| `/dspec` | без привязки — спросить «новая или продолжить?»; с привязкой — статус | мастер входа |
 | `/dspec settings [k=v]` | показать или изменить настройки | — |
+
+Спека выбирается при входе в новый чат. В чате с перепиской `new` и `continue`
+сначала предупреждают и по подтверждению выполняются.
 
 `build` идемпотентен: маршрут зависит от стадии (`buildStep` в `lib/router.js`),
 поэтому отдельных команд для реализации и проверки нет. Повторный вызов после
@@ -277,6 +280,42 @@ AC не переписывать, после правок — та же кома
 обновляется соответствующий артефакт (FR/AC и техрешение), ответ фиксируется в
 `## Change Log`, маркер снимается. Старый вопрос не остаётся висеть.
 
+### 4.15 Права стадии и протокол
+
+Права проверяет синхронный guard DSH до выполнения инструмента. В `draft` и
+`ready` модель может писать только в четыре именованных артефакта активной
+спеки; shell, выполнение кода и субагенты закрыты. `PROJECT.md` и
+`context/architecture.md` доступны только ограниченному по времени праву
+`/dspec project refresh` (а первый plan получает его для создания отсутствующего
+`PROJECT.md`). В `review`/`done` результаты проекта закрыты, в `working` — открыты.
+Путь проверяется канонически, включая `..` и ссылки; при неизвестной стадии запись
+закрыта.
+
+Публичный протокол отделён от `dspecStatus`: `contract/dspec-protocol.json`
+хранит версию, возможности, команды и права, а Host-сервис `dspecProtocol`
+возвращает манифест установленной версии через `describe()`. Потребитель
+проверяет major и нужные возможности сам. Протокол не содержит имён внешних
+плагинов; интеграторами являются обычные команды `/dspec new`, `/dspec continue`,
+`/dspec plan`, `/dspec build`, `/dspec accept`, `/dspec detach`. Свободный
+текст — материал планирования, а не разрешение на запись. Подробности —
+`docs/integration-protocol.md`.
+
+### 4.16 Карта, контекст, проверки и роли
+
+`lib/project-map.js` собирает `.dspec/map.json` без абсолютных путей и времени;
+`lib/architecture.js` строит `context/architecture.md` от порога 40 файлов,
+quick её не получает. `lib/execution-plan.js` читает и валидирует
+`execution-plan.json`; в одобрение Г1 входит digest только проверочного
+контракта, контекстные подсказки — навигация. `lib/context-pool.js` и
+`lib/dspec-tools.js` дают read-only `dspec_context` с лимитами 12/32 КБ/200 строк
+и `omitted` без молчаливого обрезания. `lib/check-dag.js` и
+`lib/check-runner.js` исполняют проверки через `ctx.tools.execute` (слои,
+`parallelSafe` до 4, кеш по входам, логи файлом; FAIL/timeout не кешируются);
+`/dspec accept` перед Г2 заново прогоняет полный контракт. `lib/opinions.js`
+добавляет роль `llm` и выбор ролей-линз для существенного плана;
+`lib/telemetry.js` — опциональный JSONL без содержимого файлов;
+`bench/ab-compare.mjs` — расчёт парного A/B.
+
 ## 5. Структура репозитория
 
 ```text
@@ -289,10 +328,21 @@ dspec/
   lib/links.js             # разбор ссылок на задачи ЦРМ
   lib/slug.js              # транслитерация и нумерация каталогов
   lib/run-stage.js         # общая отправка этапа: plan/build/verify/opinion
+  lib/plan-guard.js        # права записи по стадии, opinion, субагенты, grant проверок
+  lib/protocol.js          # публичный протокол и сервис dspecProtocol
+  lib/project-map.js       # индекс .dspec/map.json
+  lib/architecture.js      # производная context/architecture.md
+  lib/execution-plan.js    # execution-plan.json и проверочный контракт Г1
+  lib/context-pool.js      # пул чтения dspec_context
+  lib/check-dag.js         # DAG и ключ кеша проверок
+  lib/check-runner.js      # исполнение dspec_check через конвейер DSH
+  lib/dspec-tools.js       # регистрация dspec_context и dspec_check
+  lib/telemetry.js         # опциональная локальная телеметрия
   lib/request-analysis.js  # маркеры перекрытия request.md и след в Change Log
   prompts/                 # _kernel.md, plan.md, build.md, verify.md, fix.md, opinion.md, request.md
   templates/               # functional-spec, technical-considerations, tasks, verification-report, project
-  docs/                    # design.md, gates.md
+  contract/                # dspec-protocol.json
+  docs/                    # design.md, gates.md, integration-protocol.md
   examples/                # кейсы промптов, check.mjs, стенд example-orders
   test/verify.mjs
 ```
@@ -303,7 +353,8 @@ dspec/
 задача из ЦРМ → артефакты → гейты → проверки → настройки → модели →
 ограничения → документация.
 
-`docs/`: `design.md` (этот файл) и `gates.md` (гейты и сброс одобрения).
+`docs/`: `design.md` (этот файл), `gates.md` (гейты и сброс одобрения) и
+`integration-protocol.md` (протокол для внешних оркестраторов).
 
 **examples/:** последовательности промптов, а не проекты для установки; в каждом
 кейсе есть остановка (отказ проверок или правка); кейсы не повторяют друг друга.

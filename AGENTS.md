@@ -24,3 +24,5 @@ pwsh -File D:\YandexDisk\deepseek-harness\default-workspace\scripts\check-profil
 
 `node test/verify.mjs`, `node --test test/release.test.mjs`, `node examples/check.mjs`.
 Node нет в PATH: `$env:ELECTRON_RUN_AS_NODE='1'; & $env:DSH_NODE_EXECUTABLE ...`.
+Временные стенды пишутся в системный temp (`dsh-dspec-tests`), не в корень
+репозитория; свой корень можно задать через `DSPEC_TEST_TMP`.

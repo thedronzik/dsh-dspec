@@ -8,9 +8,9 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 import { fileURLToPath } from 'node:url'
 
 import { checkSpec, checkTasks, openQuestions } from '../../lib/checks.js'
@@ -58,7 +58,7 @@ const CLEAN_TASKS = [
 ].join('\n')
 
 async function workspaceWithPlan(prefix, { spec = CLEAN_SPEC, tech = CLEAN_TECH, tasks = CLEAN_TASKS } = {}) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), prefix))
+  const dir = await makeTestDir(prefix)
   const specDir = path.join(dir, 'context', 'spec', '001-demo')
   await mkdir(specDir, { recursive: true })
   await writeFile(path.join(specDir, 'functional-spec.md'), spec)

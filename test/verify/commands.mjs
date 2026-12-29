@@ -4,9 +4,9 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { apply, parseSettingsArg, DEFAULTS } from '../../lib/index.js'
 import { deriveStage, readSessionState } from '../../lib/state.js'
@@ -53,7 +53,7 @@ export async function run({ test }) {
   // checkSpec. `stage` в state — подсказка: стадия пересчитывается по файлам.
   // Возвращает каталог workspace и функцию записи state с нужной стадией.
   const writeBrokenSpec = async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-build-'))
+    const dir = await makeTestDir('dspec-build-')
     const specDir = path.join(dir, 'context', 'spec', '001-demo')
     await mkdir(specDir, { recursive: true })
     await writeFile(path.join(specDir, 'functional-spec.md'), GOOD_SPEC.replace('When открыт список, then строки видны.', 'без формы критерия.'))
@@ -116,7 +116,7 @@ export async function run({ test }) {
   })
 
   await test('accept с NOT TESTED: диалог и «принять с замечаниями»', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-accept-'))
+    const dir = await makeTestDir('dspec-accept-')
     try {
       const specDir = path.join(dir, 'context', 'spec', '001-demo')
       await mkdir(specDir, { recursive: true })
@@ -201,7 +201,7 @@ export async function run({ test }) {
     }
   })
   await test('FR-001: switch туда-обратно через две сессии сохраняет стадию и одобрение спеки', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-switch-'))
+    const dir = await makeTestDir('dspec-switch-')
     try {
       const specDir = path.join(dir, 'context', 'spec', '010-closed-demo')
       const otherDir = path.join(dir, 'context', 'spec', '013-other-demo')
@@ -274,7 +274,7 @@ export async function run({ test }) {
   })
 
   await test('settings show не спрашивает, пустой settings спрашивает; таблица с дефолтами', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-settings-'))
+    const dir = await makeTestDir('dspec-settings-')
     try {
       let asks = 0
       let handler
@@ -325,7 +325,7 @@ export async function run({ test }) {
   }
 
   await test('build после switch: продолжает с сохранённой стадии и доставляет промпт', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-build-switch-'))
+    const dir = await makeTestDir('dspec-build-switch-')
     try {
       const specDir = path.join(dir, 'context', 'spec', '001-demo')
       await mkdir(specDir, { recursive: true })
@@ -368,7 +368,7 @@ export async function run({ test }) {
   })
 
   await test('new в новой сессии: имя из темы, существующее имя не перезаписывается', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-new-name-'))
+    const dir = await makeTestDir('dspec-new-name-')
     try {
       let handler
       apply(hostStub((definition) => { handler = definition.handler }), {})

@@ -157,7 +157,7 @@ export async function run({ test, tmp }) {
       const out = await host.handler({ rawInput, agent: host.agent('solo') })
       assert.equal(out.kind, 'error', out.text)
       assert.match(out.text, /Нет активной спеки/)
-      assert.match(out.text, /\/dspec switch <id>/)
+      assert.match(out.text, /\/dspec continue <id>/)
     }
     assert.equal(existsSync(path.join(dir, '.dspec', 'sessions', 'solo.json')), false)
     assert.equal(existsSync(path.join(dir, '.dspec', 'state.json')), false)

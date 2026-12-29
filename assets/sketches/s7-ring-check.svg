@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="dspec — целая шестерёнка с галочкой в центре">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1020"/>
+      <stop offset="1" stop-color="#13233f"/>
+    </linearGradient>
+    <linearGradient id="gear" gradientUnits="userSpaceOnUse" x1="330" y1="456" x2="462" y2="330">
+      <stop offset="0" stop-color="#5b8cff"/>
+      <stop offset="1" stop-color="#2fc9b4"/>
+    </linearGradient>
+    <linearGradient id="row" gradientUnits="userSpaceOnUse" x1="172" y1="306" x2="216" y2="262">
+      <stop offset="0" stop-color="#5b8cff"/>
+      <stop offset="1" stop-color="#2fc9b4"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfdff"/>
+      <stop offset="1" stop-color="#e9effb"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#02060f" flood-opacity="0.45"/>
+    </filter>
+    <filter id="softS" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#02060f" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="110.5" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="3"/>
+
+  <g filter="url(#soft)">
+    <path d="M169 104 H314 L361 151 V388 A20 20 0 0 1 341 408 H169 A20 20 0 0 1 149 388 V124 A20 20 0 0 1 169 104 Z" fill="url(#paper)"/>
+    <path d="M314 104 V131 A20 20 0 0 0 334 151 H361 Z" fill="#d3ddf2"/>
+  </g>
+
+  <g>
+    <rect x="172" y="182" width="44" height="44" rx="13" fill="#eef3fc" stroke="#b6c5e2" stroke-width="3.2"/>
+    <rect x="236" y="195" width="94" height="18" rx="9" fill="#c8d4ec"/>
+    <rect x="172" y="262" width="44" height="44" rx="13" fill="url(#row)"/>
+    <rect x="236" y="275" width="78" height="18" rx="9" fill="#bccbe8"/>
+  </g>
+
+  <!-- intact gear ring with a dark hole and a white check inside -->
+  <g filter="url(#softS)">
+    <circle cx="394" cy="392" r="58" fill="url(#gear)"/>
+    <g fill="url(#gear)">
+      <rect x="-13" y="-84" width="26" height="34" rx="7" transform="translate(394 392) rotate(42)"/>
+      <rect x="-13" y="-84" width="26" height="34" rx="7" transform="translate(394 392) rotate(87)"/>
+      <rect x="-13" y="-84" width="26" height="34" rx="7" transform="translate(394 392) rotate(132)"/>
+      <rect x="-13" y="-84" width="26" height="34" rx="7" transform="translate(394 392) rotate(177)"/>
+      <rect x="-13" y="-84" width="26" height="34" rx="7" transform="translate(394 392) rotate(222)"/>
+      <rect x="-13" y="-84" width="26" height="34" rx="7" transform="translate(394 392) rotate(267)"/>
+      <rect x="-13" y="-84" width="26" height="34" rx="7" transform="translate(394 392) rotate(312)"/>
+      <rect x="-13" y="-84" width="26" height="34" rx="7" transform="translate(394 392) rotate(357)"/>
+    </g>
+  </g>
+  <circle cx="394" cy="392" r="36" fill="#0c172c"/>
+  <path d="M376 391 L387 404 L411 375" fill="none" stroke="#ffffff" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

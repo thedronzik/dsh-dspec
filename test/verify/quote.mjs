@@ -5,9 +5,9 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { apply } from '../../lib/index.js'
 import { checkSpec, openQuestions } from '../../lib/checks.js'
@@ -63,7 +63,7 @@ function host() {
 
 /** Каталог времени жизни теста: mkdtemp в системном tmp. */
 async function tempWorkspace(prefix) {
-  return mkdtemp(path.join(os.tmpdir(), prefix))
+  return makeTestDir(prefix)
 }
 
 /**

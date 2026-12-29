@@ -5,9 +5,9 @@
 
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import {
   applyPendingTaskIdentity,
@@ -27,7 +27,7 @@ const { panel, tRu } = await loadPanel()
 
 /** Рабочий каталог с активной спекой задачи и указателем сессии. */
 async function taskWorkspace(prefix, dir = '191213-task') {
-  const workspace = await mkdtemp(path.join(os.tmpdir(), prefix))
+  const workspace = await makeTestDir(prefix)
   const specDir = path.join(workspace, 'context', 'spec', dir)
   await mkdir(specDir, { recursive: true })
   await mkdir(path.join(workspace, '.dspec', 'sessions'), { recursive: true })
@@ -118,7 +118,7 @@ export async function run({ test }) {
   })
 
   await test('задача: listSpecs читает внутренний номер из state.json и сохраняет старые каталоги', async () => {
-    const workspace = await mkdtemp(path.join(os.tmpdir(), 'dspec-task-list-'))
+    const workspace = await makeTestDir('dspec-task-list-')
     try {
       const root = path.join(workspace, 'context', 'spec')
       await mkdir(path.join(root, '001-legacy'), { recursive: true })
@@ -153,7 +153,7 @@ export async function run({ test }) {
   })
 
   await test('задача: инструмент dspec_task и turn/end из apply меняют каталог и сессию', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-task-apply-host-'))
+    const dir = await makeTestDir('dspec-task-apply-host-')
     let handler
     let tool
     const onEvents = []
@@ -165,7 +165,7 @@ export async function run({ test }) {
       effect: () => () => {},
       on: (type, fn) => { if (type === 'session/event') onEvents.push(fn) },
       inject: (names, fn) => {
-        if (names.includes('tools')) fn({ tools: { register: (definition) => { tool = definition } } })
+        if (names.includes('tools')) fn({ tools: { register: (definition) => { if (definition.name === 'dspec_task') tool = definition } } })
       },
       systemPrompt: { section: () => {} },
       commands: { register: (definition) => { handler = definition.handler } },
@@ -203,7 +203,7 @@ export async function run({ test }) {
   })
 
   await test('задача: модель не вызвала dspec_task — идентичность берётся из данных MCP', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-task-mcp-fallback-'))
+    const dir = await makeTestDir('dspec-task-mcp-fallback-')
     let handler
     const onEvents = []
     const renamed = []

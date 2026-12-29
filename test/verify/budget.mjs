@@ -4,9 +4,9 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 import { fileURLToPath } from 'node:url'
 
 import { buildFixMessage, buildStageMessage } from '../../lib/index.js'
@@ -96,7 +96,7 @@ export async function run({ test }) {
   })
 
   await test('ответ: строка прогресса — из tasks.md, а не на глаз', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-progress-'))
+    const dir = await makeTestDir('dspec-progress-')
     try {
       const specDir = path.join(dir, 'context', 'spec', '001-test')
       await mkdir(specDir, { recursive: true })
@@ -132,7 +132,7 @@ export async function run({ test }) {
   })
 
   await test('prompt-cost: колонки, дельта к v1.5.0, отдельный блок новых, код 1 при пропаже файла', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-prompt-cost-'))
+    const dir = await makeTestDir('dspec-prompt-cost-')
     try {
       await mkdir(path.join(dir, 'prompts'), { recursive: true })
       await mkdir(path.join(dir, 'templates'), { recursive: true })

@@ -124,7 +124,9 @@ export async function run({ test }) {
     // из ЦРМ (ссылка на задачу в попапе, `source` в снимке), и в релизе 2.0.0
     // (id клиентского модуля и маркеры стилей переименованы в @thedronzik/dsh-dspec).
     const digest = createHash('sha256').update(client).digest('hex')
-    assert.equal(digest, 'fda513614c37bf7e96aea0cd2e7ab6127a22cc85adf11a1998bfa6e122825132', 'client.js изменён вне приёмки спеки')
+    // 2026-12-29: чип и попап перепроектированы под выбор спеки при входе в чат
+    // (new/continue, чип только после привязки, попап только про текущую спеку).
+    assert.equal(digest, '7dc5151ccdfcb4001e768fd7afcaec2138d9705224061817c9bca6332cf54146', 'client.js изменён вне приёмки спеки')
     assert.ok(client.startsWith('/**'), 'client.js начинается с шапки комментария')
     assert.match(client, /__ModuleLoader__\.load\(\{/)
     assert.match(client, /convenience|dspec/, 'client.js содержит код панели dspec')

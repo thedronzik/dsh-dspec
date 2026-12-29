@@ -9,9 +9,9 @@
 
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { apply } from '../../lib/index.js'
 import { deriveStage } from '../../lib/state.js'
@@ -41,7 +41,7 @@ function planHost(answer) {
 
 /** Каталог спеки `001-demo` и указатель активной спеки в сессии `sess`. */
 async function workspaceWithActive(prefix, files = {}) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), prefix))
+  const dir = await makeTestDir(prefix)
   const specDir = path.join(dir, 'context', 'spec', '001-demo')
   await mkdir(specDir, { recursive: true })
   await mkdir(path.join(dir, '.dspec', 'sessions'), { recursive: true })
@@ -263,7 +263,7 @@ export async function run({ test }) {
   })
 
   await test('AC-003: /dspec plan без активной спеки — ошибка без каталога и состояния', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-024-plan-none-'))
+    const dir = await makeTestDir('dspec-024-plan-none-')
     try {
       const host = planHost()
       const out = await host.run(dir, 'plan')
@@ -315,7 +315,7 @@ export async function run({ test }) {
   })
 
   await test('new: длинный запрос остаётся в request.md, а не в заголовке спеки', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-new-request-'))
+    const dir = await makeTestDir('dspec-new-request-')
     try {
       const request = [
         'Расшифровка текста постановки задачи клиента от меня:',
@@ -359,7 +359,7 @@ export async function run({ test }) {
   })
 
   await test('new: повторный new по задаче дописывает комментарий, а не теряет', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-new-append-'))
+    const dir = await makeTestDir('dspec-new-append-')
     try {
       const host = planHost()
       const first = 'Расшифровка комментария к задаче:\n1. первый пункт уточняет задачу'

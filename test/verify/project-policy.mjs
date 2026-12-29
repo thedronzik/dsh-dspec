@@ -6,9 +6,9 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, utimesSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 import { fileURLToPath } from 'node:url'
 
 import { apply } from '../../lib/index.js'
@@ -38,7 +38,7 @@ function promptText(message) {
 }
 
 /** Заглушка DSH для apply: обработчик команды `dspec` и журнал доставки. */
-function hostFor(workspace) {
+function hostFor(workspace, config = {}) {
   let handler
   const delivered = []
   apply({
@@ -48,7 +48,7 @@ function hostFor(workspace) {
     inject: () => {},
     systemPrompt: { section: () => {} },
     commands: { register: (definition) => { handler = definition.handler } },
-  }, {})
+  }, config)
   const agent = {
     session: { header: { id: 'sess', cwd: workspace } },
     followup: async (message) => { delivered.push(message); return true },
@@ -76,7 +76,7 @@ async function treeDigest(root) {
 
 /** Workspace с одной спекой 001-demo и активной сессией sess. */
 async function workspaceWithSpec(prefix) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), prefix))
+  const dir = await makeTestDir(prefix)
   const specDir = path.join(dir, 'context', 'spec', '001-demo')
   await mkdir(specDir, { recursive: true })
   await mkdir(path.join(dir, '.dspec', 'sessions'), { recursive: true })
@@ -93,7 +93,7 @@ export async function run({ test }) {
   await test('PROJECT.md: plan создаёт карту только при отсутствии и не правит существующую', async () => {
     const { dir, specDir } = await workspaceWithSpec('dspec-project-plan-')
     try {
-      const host = hostFor(dir)
+      const host = hostFor(dir, { projectMap: false })
       const without = await host.run('plan')
       assert.equal(without.kind, 'success', without.text)
       assert.equal(host.delivered.length, 1, 'промпт plan не отправлен')
@@ -105,7 +105,7 @@ export async function run({ test }) {
 
       await writeFile(projectFile(dir), VALID_PROJECT, 'utf8')
       const before = await treeDigest(dir)
-      const second = hostFor(dir)
+      const second = hostFor(dir, { projectMap: false })
       const withFile = await second.run('plan')
       assert.equal(withFile.kind, 'success', withFile.text)
       const message = promptText(second.delivered[0])
@@ -121,7 +121,7 @@ export async function run({ test }) {
   })
 
   await test('/dspec project refresh: отправляет пересборку карты и сам ничего не пишет', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-project-refresh-'))
+    const dir = await makeTestDir('dspec-project-refresh-')
     try {
       await writeFile(projectFile(dir), VALID_PROJECT, 'utf8')
       const before = await treeDigest(dir)
@@ -199,7 +199,7 @@ export async function run({ test }) {
   })
 
   await test('PROJECT.md: отсутствие, устаревание, лимиты и манифест дают диагностику и refresh', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-project-diag-'))
+    const dir = await makeTestDir('dspec-project-diag-')
     try {
       await mkdir(path.join(dir, 'lib'), { recursive: true })
       await mkdir(path.join(dir, 'test'), { recursive: true })

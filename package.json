@@ -1,6 +1,6 @@
 {
   "name": "@thedronzik/dsh-dspec",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Spec-driven workflow for DeepSeek Harness: /dspec writes the spec, build works through slices, verification proves every acceptance criterion, and gates close the work.",
   "type": "module",
   "main": "lib/index.js",
@@ -19,6 +19,9 @@
     "prompts",
     "templates",
     "locale",
+    "contract",
+    "docs/integration-protocol.md",
+    "docs/handoff-dplan.md",
     "icon.png",
     "icon-ui.png",
     "assets",

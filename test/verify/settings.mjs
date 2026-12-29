@@ -5,9 +5,9 @@
 
 import assert from 'node:assert/strict'
 import { utimesSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { artifactsHash, DEFAULTS, parseSettingsArg, settingsText } from '../../lib/index.js'
 import { effectiveOpinions, pickRoles, ROLE_IDS } from '../../lib/opinions.js'
@@ -19,7 +19,7 @@ import { readConfig, writeConfig, writeSpecState } from '../../lib/state.js'
 import { settingsCommand } from '../../lib/commands/settings.js'
 import { createCommandContext } from '../../lib/commands/context.js'
 async function projectCase(prefix, body) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), prefix))
+  const dir = await makeTestDir(prefix)
   try {
     await mkdir(path.join(dir, 'context', 'spec'), { recursive: true })
     await body(dir)
@@ -32,7 +32,7 @@ async function projectCase(prefix, body) {
  * `state.json`, поэтому нужна настоящая спека с `stage` и одобрением.
  */
 async function specCase(prefix, body) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), prefix))
+  const dir = await makeTestDir(prefix)
   try {
     const specDir = path.join(dir, 'context', 'spec', '018-demo')
     await mkdir(path.join(dir, '.dspec', 'sessions'), { recursive: true })

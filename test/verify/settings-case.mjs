@@ -102,21 +102,11 @@ export async function run({ test }) {
           assert.equal(wordProblem(text), undefined, `${locale}/${key}: «${text}» — заглавная внутри в «${wordProblem(text)}»`)
         }
       }
-      // Команды нативного попапа: подпись и описание в регистре предложения, кроме токена PROJECT.md и токенов-ключей.
-      for (const key of ['plan', 'build', 'accept', 'status', 'opinion', 'handoff', 'debt', 'project', 'settings', 'discuss']) {
-        const option = panel.subcommandOptions((k) => dict[k]).find((o) => o.id === key)
-        assert.ok(option !== undefined)
-        for (const part of [option.label, option.detail]) {
-          if (!/[A-Za-zА-Яа-яЁё]/.test(part)) continue
-          // Одиночный токен на подписи (handoff, build) — допустим строчным: это команда.
-          if (part === key || part === 'dspec' || part === 'PROJECT.md') continue
-          assert.equal(isLowerStart(part) && !tokenStart(part), false, `${locale}/command.${key}: «${part}» — без заглавной буквы`)
-        }
-      }
+      // Нативного списка подкоманд в клиенте больше нет: голый /dspec ведёт host.
     }
     // Отображаемая модель: заголовки страниц, групп, подписи и подсказки — с заглавной.
     const modelRu = panel.popoverModel(panel.normalizePayload({ spec: '027', stage: 'working', settings: readEffectiveSettings({}) }), tRu)
-    assert.deepEqual(Object.values(modelRu.pages.titles), ['Выбор спеки', 'Новая спека', 'Настройки'])
+    assert.deepEqual(Object.values(modelRu.pages.titles), ['Настройки'])
     for (const title of Object.values(modelRu.pages.titles)) assert.equal(registerProblem(title), null, `«${title}»`)
     assert.deepEqual([...modelRu.settings.groups].map((group) => group.label), ['Прогон', 'Проверки и приёмка', 'Обсуждение', 'PROJECT.md'])
     for (const group of modelRu.settings.groups) assert.equal(registerProblem(group.label), null, `«${group.label}»`)

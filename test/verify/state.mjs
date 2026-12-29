@@ -5,9 +5,9 @@
 
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import {
   allTasksDone,
@@ -80,7 +80,7 @@ export async function run({
     })
 
   await test('сессии: два id — два независимых файла состояния', async () => {
-      const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-sessions-'))
+      const dir = await makeTestDir('dspec-sessions-')
       try {
         const config = { stateFile: '.dspec/state.json' }
         await writeSessionState(dir, config, 'session-a', 'A', { spec: '001-a', stage: 'draft' })
@@ -97,7 +97,7 @@ export async function run({
     })
 
   await test('сессии: fallback на общий state и безопасный id', async () => {
-      const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-sessions-fallback-'))
+      const dir = await makeTestDir('dspec-sessions-fallback-')
       try {
         const config = { stateFile: '.dspec/state.json' }
         await writeState(dir, config.stateFile, { spec: '001-legacy', stage: 'draft' })
@@ -117,7 +117,7 @@ export async function run({
     })
 
   await test('сессии: sessionStates видит сохранённые файлы', async () => {
-      const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-sessions-list-'))
+      const dir = await makeTestDir('dspec-sessions-list-')
       try {
         const config = { stateFile: '.dspec/state.json' }
         await writeSessionState(dir, config, 'session-a', 'Alpha', { spec: '001-a', stage: 'draft' })

@@ -3,9 +3,9 @@
  * statusPayload, цитата, объявления пакета и отдача снимка по /dspec/api.
  */
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 import { apply, buildStageMessage, orderSpecs } from '../../lib/index.js'
 import { formatSpecQuote, progressText, specStatusOf, statusPayload, UNKNOWN_STATUS } from '../../lib/status-ui.js'
 import { writeSpecState } from '../../lib/state.js'
@@ -65,7 +65,7 @@ export async function run({ test }) {
   })
 
   await test('status-ui: маршрут отдаёт payload из файлов и журнала', async () => {
-    const workspace = await mkdtemp(path.join(os.tmpdir(), 'dspec-panel-'))
+    const workspace = await makeTestDir('dspec-panel-')
     const specDir = path.join(workspace, 'context', 'spec', '006-demo')
     await mkdir(path.join(workspace, '.dspec', 'sessions'), { recursive: true })
     await mkdir(specDir, { recursive: true })
@@ -274,7 +274,7 @@ export async function run({ test }) {
   })
 
   await test('status-ui: no-store и новый снимок после смены state.json', async () => {
-    const workspace = await mkdtemp(path.join(os.tmpdir(), 'dspec-panel-fresh-'))
+    const workspace = await makeTestDir('dspec-panel-fresh-')
     try {
       const writeSpec = async (dir, topic, tasks) => {
         const specDir = path.join(workspace, 'context', 'spec', dir)
@@ -318,7 +318,7 @@ export async function run({ test }) {
   })
 
   await test('раскладка: specs в панели — незавершённые и одна завершённая', async () => {
-    const workspace = await mkdtemp(path.join(os.tmpdir(), 'dspec-panel-specs-'))
+    const workspace = await makeTestDir('dspec-panel-specs-')
     try {
       const writeSpec = async (dir, status, topic) => {
         const specDir = path.join(workspace, 'context', 'spec', dir)
@@ -367,7 +367,7 @@ export async function run({ test }) {
   })
 
   await test('панель: имя из состояния и правка после done не считается приёмкой', async () => {
-    const workspace = await mkdtemp(path.join(os.tmpdir(), 'dspec-panel-name-'))
+    const workspace = await makeTestDir('dspec-panel-name-')
     try {
       const specDir = path.join(workspace, 'context', 'spec', '006-demo')
       await mkdir(path.join(workspace, '.dspec', 'sessions'), { recursive: true })

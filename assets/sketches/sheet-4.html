@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>dspec — раунд 4: возврат к листу</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 44px 48px 48px; background: #eef2f8; color: #15233b; font-family: "Segoe UI", Arial, sans-serif; }
+  h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: #5a6b86; font-size: 15px; margin-bottom: 24px; }
+  .rows { display: flex; flex-direction: column; gap: 18px; }
+  .card { background: #fff; border-radius: 22px; padding: 20px 24px; display: flex; gap: 24px; align-items: center;
+          box-shadow: 0 8px 28px rgba(20, 40, 80, .08); }
+  .big { flex: 0 0 auto; width: 168px; height: 168px; border-radius: 38px; overflow: hidden; }
+  .big img { display: block; width: 168px; height: 168px; }
+  .info { flex: 1; min-width: 0; }
+  .name { font-size: 21px; font-weight: 700; margin-bottom: 5px; }
+  .desc { font-size: 14px; color: #5a6b86; line-height: 1.42; margin-bottom: 14px; }
+  .line2 { display: flex; align-items: flex-end; gap: 36px; }
+  .sizes { display: flex; align-items: flex-end; gap: 18px; }
+  .sizes figure { margin: 0; text-align: center; font-size: 11px; color: #7a8aa3; }
+  .sizes img { display: block; margin: 0 auto 4px; }
+  .pair { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #7a8aa3; padding-left: 24px; border-left: 1px solid #edf1f7; }
+  .pair img { display: block; border-radius: 12px; }
+  .pair .cap { margin-right: 4px; }
+  .strip { margin-top: 24px; background: #fff; border-radius: 22px; padding: 22px 24px 24px;
+           box-shadow: 0 8px 28px rgba(20, 40, 80, .08); }
+  .strip h2 { font-size: 19px; margin: 0 0 4px; }
+  .strip .note { font-size: 13px; color: #5a6b86; margin-bottom: 16px; }
+  .uigroups { display: flex; gap: 26px; }
+  .uigroup { flex: 1; min-width: 0; }
+  .uname { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .bg { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 14px; margin-bottom: 8px; }
+  .bg img { display: block; }
+  .bg.light { background: #eef2f8; }
+  .bg.dark { background: #0a1020; }
+  .lbl { font-size: 11px; color: #7a8aa3; margin-left: 4px; }
+  .bg.dark .lbl { color: #8fa3c4; }
+</style>
+</head>
+<body>
+  <h1>dspec — раунд 4: возврат к листу</h1>
+  <div class="sub">Три крупных пункта + печать в большом кружке. Кружок смещён глубже в лист, лист увеличен. A/B/C — варианты посадки; внизу — версии без фона для 24 и 16 px.</div>
+  <div class="rows">
+    <div class="card">
+      <div class="big"><img src="round4/tile-a.svg" alt=""></div>
+      <div class="info">
+        <div class="name">A · Баланс</div>
+        <div class="desc">Лист крупнее прежнего, три крупных пункта и печать. Кружок сдвинут глубже в лист: выступает только справа и снизу.</div>
+        <div class="line2">
+          <div class="sizes">
+            <figure><img src="round4/tile-a.svg" width="64" height="64">64</figure>
+            <figure><img src="round4/tile-a.svg" width="44" height="44">44</figure>
+            <figure><img src="round4/tile-a.svg" width="32" height="32">32</figure>
+            <figure><img src="round4/tile-a.svg" width="24" height="24">24</figure>
+            <figure><img src="round4/tile-a.svg" width="16" height="16">16</figure>
+          </div>
+          <div class="pair"><span class="cap">dspec A ↔ dplane A</span><img src="round4/tile-a.svg" width="56" height="56"><img src="../../../dplane/assets/sketches/round4/tile-a.svg" width="56" height="56"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="big"><img src="round4/tile-b.svg" alt=""></div>
+      <div class="info">
+        <div class="name">B · Лист и кружок крупнее</div>
+        <div class="desc">Лист и кружок ещё крупнее, печать глубже. Чекбоксы и строки толще — вариант для 32–64 px.</div>
+        <div class="line2">
+          <div class="sizes">
+            <figure><img src="round4/tile-b.svg" width="64" height="64">64</figure>
+            <figure><img src="round4/tile-b.svg" width="44" height="44">44</figure>
+            <figure><img src="round4/tile-b.svg" width="32" height="32">32</figure>
+            <figure><img src="round4/tile-b.svg" width="24" height="24">24</figure>
+            <figure><img src="round4/tile-b.svg" width="16" height="16">16</figure>
+          </div>
+          <div class="pair"><span class="cap">dspec B ↔ dplane B</span><img src="round4/tile-b.svg" width="56" height="56"><img src="../../../dplane/assets/sketches/round4/tile-b.svg" width="56" height="56"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="big"><img src="round4/tile-c.svg" alt=""></div>
+      <div class="info">
+        <div class="name">C · Кружок почти целиком в листе</div>
+        <div class="desc">Лист почти на весь тайл, кружок почти целиком внутри листа. Максимум бумаги и спокойная композиция.</div>
+        <div class="line2">
+          <div class="sizes">
+            <figure><img src="round4/tile-c.svg" width="64" height="64">64</figure>
+            <figure><img src="round4/tile-c.svg" width="44" height="44">44</figure>
+            <figure><img src="round4/tile-c.svg" width="32" height="32">32</figure>
+            <figure><img src="round4/tile-c.svg" width="24" height="24">24</figure>
+            <figure><img src="round4/tile-c.svg" width="16" height="16">16</figure>
+          </div>
+          <div class="pair"><span class="cap">dspec C ↔ dplane C</span><img src="round4/tile-c.svg" width="56" height="56"><img src="../../../dplane/assets/sketches/round4/tile-c.svg" width="56" height="56"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="strip">
+    <h2>Мелкие размеры — без чёрного фона</h2>
+    <div class="note">Прозрачный канвас: лист с кружком занимает всё пространство значка. Показано на светлом и тёмном фоне (44 · 32 · 24 · 16 px).</div>
+    <div class="uigroups">
+      <div class="uigroup">
+        <div class="uname">A · без фона</div>
+        <div class="bg light">
+          <img src="round4/ui-a.svg" width="44" height="44"><img src="round4/ui-a.svg" width="32" height="32"><img src="round4/ui-a.svg" width="24" height="24"><img src="round4/ui-a.svg" width="16" height="16">
+          <span class="lbl">44 · 32 · 24 · 16</span>
+        </div>
+        <div class="bg dark">
+          <img src="round4/ui-a.svg" width="44" height="44"><img src="round4/ui-a.svg" width="32" height="32"><img src="round4/ui-a.svg" width="24" height="24"><img src="round4/ui-a.svg" width="16" height="16">
+          <span class="lbl">на тёмном</span>
+        </div>
+      </div>
+      <div class="uigroup">
+        <div class="uname">B · без фона, крупнее</div>
+        <div class="bg light">
+          <img src="round4/ui-b.svg" width="44" height="44"><img src="round4/ui-b.svg" width="32" height="32"><img src="round4/ui-b.svg" width="24" height="24"><img src="round4/ui-b.svg" width="16" height="16">
+          <span class="lbl">44 · 32 · 24 · 16</span>
+        </div>
+        <div class="bg dark">
+          <img src="round4/ui-b.svg" width="44" height="44"><img src="round4/ui-b.svg" width="32" height="32"><img src="round4/ui-b.svg" width="24" height="24"><img src="round4/ui-b.svg" width="16" height="16">
+          <span class="lbl">на тёмном</span>
+        </div>
+      </div>
+      <div class="uigroup">
+        <div class="uname">C · без фона, компактнее</div>
+        <div class="bg light">
+          <img src="round4/ui-c.svg" width="44" height="44"><img src="round4/ui-c.svg" width="32" height="32"><img src="round4/ui-c.svg" width="24" height="24"><img src="round4/ui-c.svg" width="16" height="16">
+          <span class="lbl">44 · 32 · 24 · 16</span>
+        </div>
+        <div class="bg dark">
+          <img src="round4/ui-c.svg" width="44" height="44"><img src="round4/ui-c.svg" width="32" height="32"><img src="round4/ui-c.svg" width="24" height="24"><img src="round4/ui-c.svg" width="16" height="16">
+          <span class="lbl">на тёмном</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -5,9 +5,9 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { apply } from '../../lib/index.js'
 import { deriveStage } from '../../lib/state.js'
@@ -34,7 +34,7 @@ function host() {
 
 /** Существующая спека задачи ЦРМ с указанной стадией и текстом. */
 async function existingSpec(prefix, { stage = 'draft', status = 'Draft', request = '' } = {}) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), prefix))
+  const dir = await makeTestDir(prefix)
   const specDir = path.join(dir, 'context', 'spec', '001-crm-191213')
   await mkdir(specDir, { recursive: true })
   await mkdir(path.join(dir, '.dspec', 'sessions'), { recursive: true })

@@ -5,9 +5,9 @@
 
 import assert from 'node:assert/strict'
 import { existsSync, utimesSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 import { fileURLToPath } from 'node:url'
 
 import { artifactsHash, buildStageMessage } from '../../lib/index.js'
@@ -26,7 +26,7 @@ import {
  */
 export async function run({ test, tmp }) {
   await test('projectState: отсутствует, в бюджете и сверх предела', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-project-'))
+    const dir = await makeTestDir('dspec-project-')
     try {
       await mkdir(path.join(dir, 'context', 'spec'), { recursive: true })
       assert.equal(projectState(dir, 'context/spec', {}).level, 'missing')
@@ -54,7 +54,7 @@ export async function run({ test, tmp }) {
   })
 
   await test('checkProjectText и missingProjectPaths: плейсхолдеры и битые пути', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-paths-'))
+    const dir = await makeTestDir('dspec-paths-')
     try {
       await mkdir(path.join(dir, 'context', 'spec'), { recursive: true })
       await mkdir(path.join(dir, 'lib'), { recursive: true })
@@ -139,7 +139,7 @@ export async function run({ test, tmp }) {
   })
 
   await test('projectState: старый PROJECT.md как fallback', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-legacy-'))
+    const dir = await makeTestDir('dspec-legacy-')
     try {
       await mkdir(path.join(dir, 'context', 'spec'), { recursive: true })
       await writeFile(legacyProjectFile(dir, 'context/spec'), '# Проект\n- **Стек:** x\n')

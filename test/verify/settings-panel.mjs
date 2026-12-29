@@ -4,9 +4,9 @@
  * снимок без активной спеки и старый ответ без поля `settings`.
  */
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { apply } from '../../lib/index.js'
 import { readEffectiveSettings } from '../../lib/settings-scope.js'
@@ -63,7 +63,7 @@ export async function run({ test }) {
   })
 
   await test('018/T-001: settings в снимке — спека → config.json → дефолт, у ключа есть scope', async () => {
-    const workspace = await mkdtemp(path.join(os.tmpdir(), 'dspec-panel-settings-'))
+    const workspace = await makeTestDir('dspec-panel-settings-')
     try {
       const specDir = path.join(workspace, 'context', 'spec', '018-demo')
       await mkdir(path.join(workspace, '.dspec', 'sessions'), { recursive: true })
@@ -178,7 +178,7 @@ export async function run({ test }) {
   })
 
   await test('025/T-004: settings в снимке /dspec/api несут group, description, allowed, storage', async () => {
-    const workspace = await mkdtemp(path.join(os.tmpdir(), 'dspec-panel-025-'))
+    const workspace = await makeTestDir('dspec-panel-025-')
     try {
       const specDir = path.join(workspace, 'context', 'spec', '025-demo')
       await mkdir(path.join(workspace, '.dspec', 'sessions'), { recursive: true })

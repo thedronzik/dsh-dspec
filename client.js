@@ -27,18 +27,6 @@ window.__ModuleLoader__.load({
     const TIP_WIDTH = 320
     /** Высота строки данных попапа: одна для всех строк (FR-017/AC-030). */
     const ROW_HEIGHT = '32px'
-    /** Подкоманды /dspec без обязательных аргументов для нативного попапа (FR-005). */
-    const SUBCOMMANDS = ['plan', 'build', 'accept', 'status', 'opinion', 'handoff', 'debt', 'project', 'settings', 'discuss']
-    /** Основная кнопка по стадии: единственное действие, подсвеченное заливкой.
-     *  `draft` закрывается командой `/dspec plan` (FR-003 спеки 024): у каждой
-     *  из пяти стадий — ровно один рычаг, и кнопка называет именно его. */
-    const PRIMARY_BY_STAGE = {
-      draft: 'plan',
-      ready: 'build',
-      working: 'build',
-      review: 'accept',
-    }
-
     const ru = {
       'collapsed.none': '—',
       'collapsed.noData': 'Нет данных',
@@ -74,19 +62,17 @@ window.__ModuleLoader__.load({
       'action.plan': 'План',
       'action.build': 'Build',
       'action.accept': 'Принять',
+      'action.finish': 'Завершить',
       'action.status': 'Статус',
       'action.report': 'Отчёт',
       'action.detach': 'Detach',
       'actions.movement': 'Движение спеки',
       'actions.more': 'Дополнительно',
-      'tip.session': 'Открыть новую пустую сессию DSH',
-      'tip.switch': '/dspec switch <id> — Выбрать спеку из списка',
-      'tip.newSpec': '/dspec new <тема> — Начать новую спеку',
-      'tip.switchSpec': '/dspec switch — Сделать спеку активной',
-      'tip.createSpec': '/dspec new — Создать спеку по теме',
       'tip.plan': '/dspec plan — Собрать план активной спеки',
       'tip.build': '/dspec build — Реализовать план с проверками',
       'tip.accept': '/dspec accept — Закрыть спеку по готовому отчёту',
+      'tip.finish': '/dspec detach — Завершить работу с dspec в этом чате',
+      'confirm.finish': 'Завершить работу с dspec в этом чате — чип исчезнет, а спеку можно будет продолжить в новом чате.',
       'tip.status': '/dspec status — Показать стадию, гейты и следующий шаг',
       'tip.report': '@{report} — Приложить отчёт о проверке в композер',
       'tip.detach': '/dspec detach — Отвязать сессию от спеки, спека останется',
@@ -212,19 +198,17 @@ window.__ModuleLoader__.load({
       'action.plan': 'Plan',
       'action.build': 'Build',
       'action.accept': 'Accept',
+      'action.finish': 'Finish',
       'action.status': 'Status',
       'action.report': 'Report',
       'action.detach': 'Detach',
       'actions.movement': 'Spec movement',
       'actions.more': 'More',
-      'tip.session': 'Open a new empty DSH session',
-      'tip.switch': '/dspec switch <id> — Pick a spec from the list',
-      'tip.newSpec': '/dspec new <topic> — Start a new spec',
-      'tip.switchSpec': '/dspec switch — Make this spec active',
-      'tip.createSpec': '/dspec new — Create a spec from the topic',
       'tip.plan': '/dspec plan — Build a plan for the active spec',
       'tip.build': '/dspec build — Implement the plan with checks',
       'tip.accept': '/dspec accept — Close the spec using the ready report',
+      'tip.finish': '/dspec detach — Finish working with dspec in this chat',
+      'confirm.finish': 'Finish working with dspec in this chat — the chip will disappear and the spec can be continued in a new chat.',
       'tip.status': '/dspec status — Show stage, gates and the next step',
       'tip.report': '@{report} — Attach the verification report to the composer',
       'tip.detach': '/dspec detach — Unbind the session from the spec; the spec stays',
@@ -328,15 +312,6 @@ window.__ModuleLoader__.load({
       return `/dspec discuss${on === true ? '' : ' off'}`
     }
 
-    /** Варианты нативного попапа /dspec: только подкоманды без обязательных аргументов. */
-    function subcommandOptions(t) {
-      return SUBCOMMANDS.map((id) => ({
-        id,
-        label: t(`command.${id}.label`),
-        detail: t(`command.${id}.detail`),
-      }))
-    }
-
     /**
      * Объяснение сбоя переключателя (FR-005): где ещё включить режим и что
      * панель ничего не отправила в чат.
@@ -407,15 +382,31 @@ window.__ModuleLoader__.load({
       return /^https?:\/\/[^\s]+$/i.test(text) ? text : ''
     }
 
-    /** Страницы попапа (спека 025, FR-001): список действий и три страницы. */
-    const PAGES = ['actions', 'picker', 'input', 'settings']
+    /** Страницы попапа: список действий текущей спеки и настройки. */
+    const PAGES = ['actions', 'settings']
 
     /** Заголовок страницы попапа по её имени; у списка действий заголовка нет. */
     function pageTitle(page, t) {
-      if (page === 'picker') return t('picker.title')
-      if (page === 'input') return t('input.title')
       if (page === 'settings') return t('label.settings')
       return ''
+    }
+
+    /** Допустимые действия, если старый host ещё не прислал их в снимке. */
+    function defaultActionPlan({ stage, report, reportStatuses }) {
+      const open = [...(reportStatuses?.fail ?? []), ...(reportStatuses?.notTested ?? [])]
+      let primary = null
+      const available = []
+      if (stage === 'draft') primary = 'plan'
+      else if (stage === 'ready' || stage === 'working') primary = 'build'
+      else if (stage === 'review') {
+        if (report !== '' && open.length === 0) primary = 'accept'
+        else primary = report === '' ? 'status' : 'report'
+      }
+      if (primary === 'plan' || primary === 'build' || primary === 'accept') available.push(primary)
+      available.push('status')
+      if (report !== '') available.push('report')
+      if (stage === 'done') available.push('finish')
+      return { primary, available }
     }
 
     /** Элемент управления ключа: выпадающий список, поле с шагом или поле списка. */
@@ -461,10 +452,37 @@ window.__ModuleLoader__.load({
           }))
           .filter((item) => item.id.trim() !== '')
         : []
+      const specValue = typeof source.spec === 'string' ? source.spec : ''
+      const stageValue = typeof source.stage === 'string' && source.stage !== '' ? source.stage : 'draft'
+      const gatesValue = {
+        gate1: gates.gate1 === 'approved' ? 'approved' : 'pending',
+        gate1At: typeof gates.gate1At === 'string' ? gates.gate1At : '',
+        gate2: gates.gate2 === 'ready' ? 'ready' : 'pending',
+      }
+      const reportValue = typeof source.report === 'string' ? source.report : ''
+      const reportStatusesValue = {
+        fail: Array.isArray(source.reportStatuses?.fail)
+          ? source.reportStatuses.fail.filter((item) => typeof item === 'string' && item.trim() !== '')
+          : [],
+        notTested: Array.isArray(source.reportStatuses?.notTested)
+          ? source.reportStatuses.notTested.filter((item) => typeof item === 'string' && item.trim() !== '')
+          : [],
+      }
+      const knownActions = new Set(['plan', 'build', 'accept', 'status', 'report', 'finish'])
+      const actionSource = source.actions !== null && typeof source.actions === 'object' ? source.actions : null
+      const actionPlan = specValue === ''
+        ? { primary: null, available: [] }
+        : defaultActionPlan({ stage: stageValue, report: reportValue, reportStatuses: reportStatusesValue })
+      const availableActions = Array.isArray(actionSource?.available)
+        ? actionSource.available.filter((key) => typeof key === 'string' && knownActions.has(key))
+        : actionPlan.available
+      const primaryAction = actionSource !== null && typeof actionSource.primary === 'string'
+        ? actionSource.primary
+        : actionPlan.primary
       return {
-        spec: typeof source.spec === 'string' ? source.spec : '',
+        spec: specValue,
         topic: typeof source.topic === 'string' ? source.topic : '',
-        stage: typeof source.stage === 'string' && source.stage !== '' ? source.stage : 'draft',
+        stage: stageValue,
         next: typeof source.next === 'string' ? source.next : '',
         checks: typeof source.checks === 'string' ? source.checks : '',
         progress: {
@@ -474,23 +492,16 @@ window.__ModuleLoader__.load({
           tasksTotal: Number(progress.tasksTotal ?? 0),
           currentTask: typeof progress.currentTask === 'string' ? progress.currentTask : '',
         },
-        gates: {
-          gate1: gates.gate1 === 'approved' ? 'approved' : 'pending',
-          gate1At: typeof gates.gate1At === 'string' ? gates.gate1At : '',
-          gate2: gates.gate2 === 'ready' ? 'ready' : 'pending',
-        },
+        gates: gatesValue,
         project: typeof source.project === 'string' ? source.project : '',
         sessionName: typeof source.sessionName === 'string' ? source.sessionName : '',
         source: safeHttpUrl(source.source),
         lastCommand: typeof source.lastCommand === 'string' ? source.lastCommand : '',
-        report: typeof source.report === 'string' ? source.report : '',
-        reportStatuses: {
-          fail: Array.isArray(source.reportStatuses?.fail)
-            ? source.reportStatuses.fail.filter((item) => typeof item === 'string' && item.trim() !== '')
-            : [],
-          notTested: Array.isArray(source.reportStatuses?.notTested)
-            ? source.reportStatuses.notTested.filter((item) => typeof item === 'string' && item.trim() !== '')
-            : [],
+        report: reportValue,
+        reportStatuses: reportStatusesValue,
+        actions: {
+          primary: availableActions.includes(primaryAction) ? primaryAction : null,
+          available: availableActions,
         },
         // Режим обсуждения: действующий режим спеки и роли списком id (FR-004).
         opinions: source.opinions === 'on' || source.opinions === 'auto' ? source.opinions : 'off',
@@ -811,37 +822,29 @@ window.__ModuleLoader__.load({
       const shape = stageShape(data.stage)
       // Устаревшее одобрение и сбой опроса красят подписи гейтов в ошибку (FR-003).
       const approvalStale = data.warnings.some((warning) => warning.startsWith('одобрение устарело'))
-      // Без активной спеки строка действий — только выбор: переключиться на
-      // существующую спеку или создать новую. Командам стадии (build/accept/
-      // status) без спеки нечего адресовать.
-      const primary = hasSpec
-        ? (data.stage === 'review' && openAcs ? (data.report !== '' ? 'report' : 'status') : (PRIMARY_BY_STAGE[data.stage] ?? 'status'))
-        : 'newSpec'
+      // Попап принадлежит чипу и говорит только о текущей спеке. Набор
+      // действий приходит от host: невалидная стадия в него не попадает.
+      const actionCatalog = {
+        plan: { key: 'plan', label: t('action.plan'), title: t('tip.plan'), line: '/dspec plan', kind: 'command' },
+        build: { key: 'build', label: t('action.build'), title: t('tip.build'), line: '/dspec build', kind: 'command' },
+        accept: { key: 'accept', label: t('action.accept'), title: t('tip.accept'), line: '/dspec accept', kind: 'command' },
+        ['status']: { key: 'status', label: t('action.status'), title: t('tip.status'), line: '/dspec status', kind: 'command' },
+        // Кнопка кладёт в композер `@<файл>`, а не команду.
+        report: data.report === ''
+          ? null
+          : {
+            key: 'report',
+            label: t('action.report'),
+            title: t('tip.report').replace('@{report}', `@${data.report}`),
+            line: `@${data.report}`,
+            kind: 'command',
+          },
+        finish: { key: 'finish', label: t('action.finish'), title: t('tip.finish'), kind: 'finish' },
+      }
       const actions = hasSpec
-        ? [
-          { key: 'session', label: t('action.session'), title: t('tip.session'), kind: 'session', disabled: options?.canStartSession !== true },
-          { key: 'switch', label: t('action.switch'), title: t('tip.switch'), kind: 'picker' },
-          { key: 'newSpec', label: t('action.newSpec'), title: t('tip.newSpec'), kind: 'input' },
-          // Рычаг стадии draft — `plan` (FR-001 спеки 024), затем остальные команды.
-          { key: 'plan', label: t('action.plan'), title: t('tip.plan'), line: '/dspec plan', kind: 'command' },
-          { key: 'build', label: t('action.build'), title: t('tip.build'), line: '/dspec build', kind: 'command' },
-          { key: 'accept', label: t('action.accept'), title: t('tip.accept'), line: '/dspec accept', kind: 'command' },
-          { key: 'status', label: t('action.status'), title: t('tip.status'), line: '/dspec status', kind: 'command' },
-          // Отвязать сессию от спеки, не удаляя спеку (FR-014); без спеки нечего отвязывать.
-          { key: 'detach', label: t('action.detach'), title: t('tip.detach'), line: '/dspec detach', kind: 'command' },
-        ]
-        : [
-          { key: 'switch', label: t('action.switch'), title: t('tip.switch'), kind: 'picker' },
-          { key: 'newSpec', label: t('action.newSpec'), title: t('tip.newSpec'), kind: 'input' },
-        ]
-      if (hasSpec && data.report !== '') {
-        // Кнопка кладёт в композер `@<файл>`, а не команду: подсказка называет именно эту строку.
-        actions.push({ key: 'report', label: t('action.report'), title: t('tip.report').replace('@{report}', `@${data.report}`), line: `@${data.report}`, kind: 'command' })
-      }
-      if (hasSpec && data.stage === 'review' && openAcs) {
-        const accept = actions.find((action) => action.key === 'accept')
-        if (accept !== undefined) accept.disabled = true
-      }
+        ? data.actions.available.map((key) => actionCatalog[key]).filter((action) => action !== null && action !== undefined)
+        : []
+      const primary = hasSpec ? data.actions.primary : null
       return {
         header: {
           name: 'dspec',
@@ -877,7 +880,6 @@ window.__ModuleLoader__.load({
           label: t('label.session'),
           value: data.sessionName === '' ? t('label.empty') : data.sessionName,
         },
-        picker: { specs: data.specs, empty: data.specs.length === 0, title: pageTitle('picker', t) },
         // Переключатель «обсуждение»: текущее состояние снимка и подсказка про CLI.
         discuss,
         // Раздел настроек (FR-001): ключ, значение, область, элемент управления.
@@ -895,8 +897,7 @@ window.__ModuleLoader__.load({
         },
         pages: {
           names: PAGES,
-          // Заголовки страниц: «Выбор спеки», «Новая спека», «Настройки».
-          titles: { picker: pageTitle('picker', t), input: pageTitle('input', t), settings: pageTitle('settings', t) },
+          titles: { settings: pageTitle('settings', t) },
         },
         actions: actions.map((action) => ({ ...action, primary: action.key === primary })),
       }
@@ -1916,15 +1917,12 @@ window.__ModuleLoader__.load({
     /**
      * Попап: шапка с шестерёнкой, страница и её содержимое.
      *
-     * Спека 025 (FR-001, FR-002): у попапа четыре страницы — `actions` (список
-     * действий с данными спеки), `picker` (выбор спеки), `input` (новая спека)
-     * и `settings` (настройки). На страницах рисуется только их содержимое и
-     * общая шапка «назад · заголовок»; блоки спеки, сессии, предупреждений и
-     * обсуждения остаются в списке действий.
+     * Попап открывается только у чипа активной спеки и говорит только о ней.
+     * Страницы две: `actions` (текущая спека и её следующий шаг) и `settings`.
+     * Выбора/создания спеки здесь нет — ими управляет вход через /dspec.
      */
     function Popover({ model, view, t, act, run, close, placement, popoverRef, refresh, toggleDiscuss, discussError, page = 'actions', setPage = () => {} }) {
       // Страница попапа приходит сверху: Escape в SpecBar закрывает её первой.
-      const [draft, setDraft] = React.useState('')
       const backRef = React.useRef(null)
       // Открытие страницы ставит фокус на «назад»: выход всегда под рукой.
       React.useEffect(() => {
@@ -2019,30 +2017,19 @@ window.__ModuleLoader__.load({
       if (view.error !== '' && !model.hasSpec) {
         sections.push(h('div', { key: 'error', style: styles.error }, view.error))
       }
-      // Действие ряда: страницы попапа раскрываются внутри него (FR-002).
+      // Действие ряда. Завершение спрашивает подтверждение: отвязать сессию
+      // без возврата в этом чате — осознанный шаг, а не случайный клик.
       const chooseAction = (action) => {
-        if (action.kind === 'picker') {
-          // Список спек мог устареть за цикл опроса: обновляем перед показом.
-          refresh?.()
-          setPage('picker')
-          return
-        }
-        if (action.kind === 'input') {
-          refresh?.()
-          setPage('input')
+        if (action.kind === 'finish') {
+          const ok = typeof window !== 'undefined' && typeof window.confirm === 'function'
+            ? window.confirm(t('confirm.finish'))
+            : true
+          if (!ok) return
+          run('/dspec detach')
+          close()
           return
         }
         act(action)
-      }
-      const chooseSpec = (spec) => {
-        run(`/dspec switch ${spec.id}`)
-        close()
-      }
-      const submitNewSpec = () => {
-        const topic = draft.trim()
-        if (topic === '') return
-        run(`/dspec new ${topic}`)
-        close()
       }
       // «Назад» — первая кнопка шапки страницы; фокус при открытии страницы
       // ставится на неё, чтобы клавиатура не искала выход по попапу (FR-001).
@@ -2058,53 +2045,10 @@ window.__ModuleLoader__.load({
       const pageHead = h('div', { key: 'page-head', style: styles.pageHead },
         back,
         h('span', { style: styles.pageTitle }, pageTitle(page, t)))
-      // Содержимое страницы: только своё (AC-002, AC-004, AC-005).
-      const pageBody = page === 'picker'
-        ? h('div', { style: styles.page },
-          model.picker.empty
-            ? h('div', { style: styles.groupTitle }, t('label.empty'))
-            : h('div', { style: styles.pickerList }, ...model.picker.specs.map((spec) => h('button', {
-              key: spec.id,
-              type: 'button',
-              style: styles.pickerRow,
-              // Правая часть показывает id, topic и stage: для незрячих номер всегда назван.
-              title: `${t('tip.switchSpec')}: ${spec.id} — ${spec.topic === '' ? t('label.empty') : spec.topic} (${spec.stage === '' ? t('label.empty') : spec.stage})`,
-              'aria-label': `${t('tip.switchSpec')}: ${spec.id} — ${spec.topic === '' ? t('label.empty') : spec.topic} (${spec.stage === '' ? t('label.empty') : spec.stage})`,
-              onClick: () => chooseSpec(spec),
-            },
-            h('span', { style: styles.pickerId }, spec.id),
-            h('span', { style: styles.pickerTopic, title: spec.topic }, ` · ${spec.topic === '' ? t('label.empty') : spec.topic}`),
-            h('span', { style: styles.pickerStage }, ` · ${spec.stage === '' ? t('label.empty') : spec.stage}`)))))
-        : page === 'input'
-          ? h('div', { style: styles.page },
-            h('label', { style: styles.inputLabel, htmlFor: 'dspec-new-spec' }, t('prompt.newSpec')),
-              h('input', {
-                id: 'dspec-new-spec',
-                type: 'text',
-                autoFocus: true,
-                value: draft,
-                style: styles.input,
-                'aria-label': t('prompt.newSpec'),
-                title: t('tip.createSpec'),
-                onChange: (event) => setDraft(event.target.value),
-              onKeyDown: (event) => {
-                if (event.key !== 'Enter') return
-                event.preventDefault?.()
-                submitNewSpec()
-              },
-            }),
-            h('div', { style: styles.actionsRow },
-              h('button', {
-                type: 'button',
-                style: styles.buttonPrimary,
-                disabled: draft.trim() === '',
-                title: t('tip.createSpec'),
-                'aria-label': t('tip.createSpec'),
-                onClick: () => submitNewSpec(),
-              }, t('action.newSpec'))))
-          : page === 'settings'
-            ? h(SettingsPage, { model: model.settings, t, run })
-            : null
+      // Содержимое страницы настроек; действия основной страницы рисуются ниже.
+      const pageBody = page === 'settings'
+        ? h(SettingsPage, { model: model.settings, t, run })
+        : null
       // Ряд действий: только у списка действий, на страницах его нет (AC-004).
       // Два ряда: движение спеки (plan → build → accept) и дополнительные действия.
       const movementKeys = ['plan', 'build', 'accept']
@@ -2210,7 +2154,7 @@ window.__ModuleLoader__.load({
     }
 
     /** Панель: свёрнутая строка, попап над композером. */
-    function SpecBar({ sessionId, inputActions, t, uiWorkspace }) {
+    function SpecBar({ sessionId, inputActions, t }) {
       const [open, setOpen] = React.useState(false)
       // Страница попапа живёт здесь, а не в Popover: Escape в SpecBar должен
       // сначала закрыть страницу, потом попап (спека 025, FR-001).
@@ -2304,13 +2248,17 @@ window.__ModuleLoader__.load({
             return
           }
           setOpen(false)
+          setPage('actions')
           headRef.current?.focus()
         }
         const onPointer = (event) => {
           const target = event?.target
           const insideRoot = rootRef.current !== null && rootRef.current.contains(target)
           const insidePopover = popoverRef.current !== null && popoverRef.current.contains(target)
-          if (!insideRoot && !insidePopover) setOpen(false)
+          if (!insideRoot && !insidePopover) {
+            setOpen(false)
+            setPage('actions')
+          }
         }
         document.addEventListener('keydown', onKey)
         document.addEventListener('pointerdown', onPointer)
@@ -2345,9 +2293,16 @@ window.__ModuleLoader__.load({
         }
       }, [open, page])
 
-      const model = popoverModel(view.payload, t, view.stale, {
-        canStartSession: typeof uiWorkspace?.startSession === 'function',
-      })
+      const model = popoverModel(view.payload, t, view.stale)
+      // Без подтверждённой активной спеки чипа нет. Сбой опроса после
+      // успешного снимка сохраняет последний известный чип.
+      React.useEffect(() => {
+        if (!model.hasSpec) {
+          setOpen(false)
+          setPage('actions')
+        }
+      }, [model.hasSpec])
+      if (!model.hasSpec) return null
       const level = barLevel(width)
       const line = summaryText(view.payload, t, view.stale, level)
       // FR-006/AC-016: в компактном чипе только номер, а полная тема и прогресс
@@ -2375,17 +2330,10 @@ window.__ModuleLoader__.load({
       }
       const close = () => {
         setOpen(false)
+        setPage('actions')
         headRef.current?.focus()
       }
-      // «Сессия» открывает новую пустую сессию DSH и закрывает попап;
-      // остальные действия по-прежнему кладут команду в композер.
       const act = (action) => {
-        if (action.kind === 'session') {
-          uiWorkspace?.startSession?.(undefined)
-          reloadRef.current?.()
-          close()
-          return
-        }
         run(action.line)
       }
       // Переключатель обсуждения пишет режим в состояние активной спеки и берёт
@@ -2425,8 +2373,13 @@ window.__ModuleLoader__.load({
             onClick: () => {
               // Первый замер — до открытия: попап сразу рисуется на месте,
               // без кадра в левом верхнем углу.
-              if (!open) measure()
-              setOpen(!open)
+              if (open) {
+                close()
+                return
+              }
+              setPage('actions')
+              measure()
+              setOpen(true)
             },
           },
           h(Ring, { model: ringModel(model.progress, t) },
@@ -2437,12 +2390,12 @@ window.__ModuleLoader__.load({
               'aria-label': model.header.hint,
               title: model.header.hint,
             })),
-          h('span', { style: styles.summary }, model.header.id === '' ? 'dspec' : model.header.id))),
+          h('span', { style: styles.summary }, model.header.id))),
         open ? h(Popover, { model, view, t, act, run, close, placement, popoverRef, refresh: scheduleReload, toggleDiscuss, discussError, page, setPage }) : null)
     }
 
     return {
-      inject: ['slots', 'locale', 'uiWorkspace'],
+      inject: ['slots', 'locale'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, { ru, en }), 'dspec-panel: dictionaries')
         // Стили чипа (hover/focus/active) живут одним общим тегом: повторный
@@ -2464,38 +2417,8 @@ window.__ModuleLoader__.load({
           }
         }, 'dspec-panel: styles')
         const t = ctx.locale.bind(NS)
-        // FR-005: нативный список подкоманд при голом /dspec, как у ponytail.
-        // Без сервиса подсказок или выполнения команд регистрация пропускается.
-        ctx.inject(['commandUi', 'remote', 'remote.commands'], (services) => {
-          const commandUi = services.commandUi
-          const remote = services.remote
-          const commands = remote?.commands
-          if (commandUi === null || typeof commandUi?.decorate !== 'function' || commands === null || typeof commands?.execute !== 'function') return
-          ctx.effect(() => {
-            const dispose = commandUi.decorate({
-              name: 'dspec',
-              available: () => true,
-              ui: {
-                kind: 'popupSelect',
-                options: async () => subcommandOptions(t),
-                onSelect: async (option, session) => {
-                  if (!SUBCOMMANDS.includes(option?.id)) throw new Error('Unknown dspec subcommand')
-                  const result = await commands.execute(session.sessionId, `/dspec ${option.id}`, [])
-                  if (result && result.ok === false) {
-                    throw new Error(typeof result.error === 'string' && result.error !== '' ? result.error : 'dspec command failed')
-                  }
-                },
-              },
-            })
-            return () => {
-              if (typeof dispose === 'function') dispose()
-            }
-          }, 'dspec-command-hints')
-        })
-        // uiWorkspace: кнопка «сессия» открывает новую пустую сессию DSH.
-        const workspace = ctx.get('uiWorkspace')
         // Замыкание: t доступен компоненту без лишних props слота.
-        const Panel = (props) => h(SpecBar, { ...props, t, uiWorkspace: workspace })
+        const Panel = (props) => h(SpecBar, { ...props, t })
         ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
           name: 'conversation.input.left',
           id: 'dspec-status',
@@ -2529,8 +2452,6 @@ window.__ModuleLoader__.load({
         SETTINGS_POPOVER_WIDTH,
         TIP_WIDTH,
         ROW_HEIGHT,
-        SUBCOMMANDS,
-        subcommandOptions,
         styles,
         panelCss,
         SettingCard,

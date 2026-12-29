@@ -3,9 +3,9 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { apply } from '../../lib/index.js'
 import { checkSpec } from '../../lib/checks.js'
@@ -31,7 +31,7 @@ async function waitFor(predicate, label) {
 }
 
 async function workspaceWithActive(prefix, files = {}) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), prefix))
+  const dir = await makeTestDir(prefix)
   const specDir = path.join(dir, 'context', 'spec', '001-demo')
   await mkdir(specDir, { recursive: true })
   await mkdir(path.join(dir, '.dspec', 'sessions'), { recursive: true })
@@ -51,7 +51,12 @@ function hostFor(dir) {
       ? { ask: async () => { throw new Error('вопрос пользователю не должен задаваться') } }
       : undefined),
     effect: () => () => {},
-    on: (name, listener) => { listeners.set(name, listener); return () => listeners.delete(name) },
+    on: (name, listener) => {
+      const current = listeners.get(name) ?? []
+      current.push(listener)
+      listeners.set(name, current)
+      return () => listeners.set(name, (listeners.get(name) ?? []).filter((item) => item !== listener))
+    },
     inject: () => {},
     systemPrompt: { section: () => {} },
     commands: { register: (definition) => { handler = definition.handler } },
@@ -64,7 +69,9 @@ function hostFor(dir) {
   return {
     run: (rawInput) => handler({ rawInput, agent }),
     delivered,
-    emit: (name, ...args) => listeners.get(name)?.(...args),
+    emit: (name, ...args) => {
+      for (const listener of listeners.get(name) ?? []) listener(...args)
+    },
   }
 }
 

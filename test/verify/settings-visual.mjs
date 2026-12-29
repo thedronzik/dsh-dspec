@@ -335,20 +335,14 @@ export async function run({ test }) {
     assert.match(panel.styles.popoverScroll.borderRadius, /var\(--dsw-radius-/)
   })
 
-  await test('027/Slice4/T-013/AC-012..014: commandUi.decorate, выполнение /dspec и безопасный пропуск', () => {
-    const applyBlock = slice('FR-005: нативный список подкоманд', '// uiWorkspace: кнопка')
-    assert.match(applyBlock, /ctx\.inject\(\['commandUi', 'remote', 'remote\.commands'\]/)
-    assert.match(applyBlock, /typeof commandUi\?\.decorate !== 'function'/)
-    assert.match(applyBlock, /typeof commands\?\.execute !== 'function'/)
-    assert.match(applyBlock, /ctx\.effect\(\(\) => \{/)
-    assert.match(applyBlock, /name: 'dspec'/)
-    assert.match(applyBlock, /available: \(\) => true/)
-    assert.match(applyBlock, /kind: 'popupSelect'/)
-    assert.match(applyBlock, /options: async \(\) => subcommandOptions\(t\)/)
-    assert.match(applyBlock, /if \(!SUBCOMMANDS\.includes\(option\?\.id\)\) throw new Error/)
-    assert.match(applyBlock, /commands\.execute\(session\.sessionId, `\/dspec \$\{option\.id\}`, \[\]\)/)
-    assert.match(applyBlock, /if \(typeof dispose === 'function'\) dispose\(\)/)
-    // Ручной ввод с аргументами идёт прежним путём хоста; хост-команда не менялась.
+  await test('027/Slice4/T-013/AC-012..014: клиент не перехватывает голый /dspec', () => {
+    // Вход «новая/продолжить» ведёт host через штатный диалог вопросов;
+    // клиентский список подкоманд удалён вместе с меню смены спеки.
+    assert.equal(source.includes('commandUi.decorate'), false, 'клиент снова перехватывает /dspec')
+    assert.equal(source.includes('subcommandOptions'), false)
+    assert.equal(source.includes('SUBCOMMANDS'), false)
+    assert.equal(source.includes('commandUi'), false)
+    // Команда и её аргументы по-прежнему принадлежат host.
     assert.equal(source.includes("commands.register({\n      name: 'dspec'"), false)
   })
 
@@ -360,7 +354,7 @@ export async function run({ test }) {
 
   await test('027/Slice5/T-016/AC-016: чип компактный — точка/кольцо и номер спеки, тема в подсказке', () => {
     const bar = slice('function SpecBar(', 'return {\n      inject:')
-    assert.match(bar, /h\('span', \{ style: styles\.summary \}, model\.header\.id === '' \? 'dspec' : model\.header\.id\)/)
+    assert.match(bar, /h\('span', \{ style: styles\.summary \}, model\.header\.id\)/)
     assert.equal(bar.includes("h('span', { style: styles.summary }, line)"), false, 'в чипе осталась полная строка с темой')
     assert.match(bar, /'aria-label': chipHint/)
     assert.match(bar, /title: chipHint/)
@@ -369,7 +363,7 @@ export async function run({ test }) {
     assert.match(bar, /chipHint = hintParts\.length === 0 \? t\('collapsed\.hint'\) :/)
     assert.equal(panel.styles.wrapper.display, 'inline-flex')
     assert.equal(panel.styles.bar.marginLeft, undefined)
-    // Без активной спеки чип остаётся кнопкой и открывает попап — та же кнопка head.
+    // Без активной спеки чип не рисуется; кнопка head остаётся только для неё.
     assert.match(bar, /h\('button', \{\n\s*ref: headRef,\n\s*type: 'button',\n\s*className: 'dspec-chip'/)
   })
 

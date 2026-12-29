@@ -274,127 +274,43 @@ export async function run({ test }) {
     assert.equal(keys.includes('plan') || keys.includes('build') || keys.includes('accept'), false)
   })
 
-  await test('027/Slice7/T-029/AC-026: кнопка detach в дополнительных действиях шлёт /dspec detach', () => {
-    const payload = panel.normalizePayload({ spec: '027', stage: 'working' })
-    const model = panel.popoverModel(payload, tRu)
-    const detach = model.actions.find((a) => a.key === 'detach')
-    assert.ok(detach !== undefined, 'нет кнопки detach')
-    assert.deepEqual({ line: detach.line, kind: detach.kind, label: detach.label, disabled: detach.disabled, primary: detach.primary },
-      { line: '/dspec detach', kind: 'command', label: 'Detach', disabled: undefined, primary: false })
-    assert.equal(model.actions.filter((a) => a.primary).length, 1)
-    assert.notEqual(model.actions.find((a) => a.primary).key, 'detach')
-    // Дополнительные действия — все, кроме движения спеки.
-    const movementKeys = ['plan', 'build', 'accept']
-    assert.equal(movementKeys.includes('detach'), false)
-    assert.ok(model.actions.filter((a) => !movementKeys.includes(a.key)).some((a) => a.key === 'detach'))
-    // detach есть на всех стадиях активной спеки, включая done.
+  await test('попап: только допустимый следующий шаг текущей спеки', () => {
+    const working = panel.popoverModel(panel.normalizePayload({ spec: '027', stage: 'working' }), tRu)
+    assert.deepEqual(Array.from(working.actions, (action) => action.key), ['build', 'status'])
+    assert.equal(working.actions.filter((action) => action.primary).map((action) => action.key).join(','), 'build')
     for (const stage of ['draft', 'ready', 'working', 'review', 'done']) {
-      const m = panel.popoverModel(panel.normalizePayload({ spec: '027', stage }), tRu)
-      assert.equal(m.actions.some((a) => a.key === 'detach' && a.line === '/dspec detach'), true, `стадия ${stage}`)
+      const model = panel.popoverModel(panel.normalizePayload({ spec: '027', stage }), tRu)
+      assert.equal(model.actions.some((action) => ['session', 'switch', 'newSpec'].includes(action.key)), false, stage)
+      const movement = model.actions.filter((action) => ['plan', 'build', 'accept'].includes(action.key))
+      assert.ok(movement.length <= 1, `${stage}: в попапе больше одного движения`)
     }
-    const en = panel.popoverModel(payload, tEn).actions.find((a) => a.key === 'detach')
-    assert.equal(en.line, '/dspec detach')
-    assert.equal(en.label, 'Detach')
-    // Без активной спеки кнопки нет.
-    const empty = panel.popoverModel(panel.normalizePayload({}), tRu)
-    assert.equal(empty.actions.some((a) => a.key === 'detach'), false)
-    assert.deepEqual([...empty.actions.map((a) => a.key)], ['switch', 'newSpec'])
-    // Нажатие уходит в композер той же строкой.
-    const bar = slice('function SpecBar(', 'return {\n      inject:')
-    for (const part of ['run(action.line)', 'inputActions.setDraft(value)', 'inputActions.submit()']) assert.ok(bar.includes(part), part)
+    const done = panel.popoverModel(panel.normalizePayload({ spec: '027', stage: 'done' }), tRu)
+    assert.deepEqual(Array.from(done.actions, (action) => action.key), ['status', 'finish'])
+    assert.equal(done.actions.some((action) => action.primary), false)
+    assert.equal(panel.popoverModel(panel.normalizePayload({}), tRu).actions.length, 0)
   })
 
-  await test('027/Slice7/T-029/AC-027: у каждой кнопки действия простой тултип с командой и назначением', () => {
+  await test('попап: у действий есть тултипы и команды, у завершения — подтверждение', () => {
     for (const locale of ['ru', 'en']) {
       const t = (key) => panel.dictionaries[locale][key]
-      const full = panel.normalizePayload({ spec: '027', stage: 'working', report: 'context/spec/027/verification-report.md' })
-      const model = panel.popoverModel(full, t, false, { canStartSession: true })
-      assert.equal(model.actions.length, 9)
-      for (const action of model.actions) {
-        const tip = action.title
-        assert.ok(typeof tip === 'string' && tip.length > 10, `${locale}/${action.key}: нет тултипа`)
-        // FR-016 (AC-029): описание после команды — регистр предложения с заглавной первой буквы;
-        // полностью заглавными допустимы только имена собственные (DSH) и имена файлов (PROJECT.md).
-        // Слово-токен команды после `/` (`/dspec detach`, `/dspec build`) — технический токен, он строчный.
-        const words = tip.match(/[A-Za-zА-Яа-яЁё]+(?:\.(?:md|json|js|mjs|yml|yaml|txt|ts|css|html|svg|png|mjs)\b)?/g) ?? []
-        for (const word of words) {
-          if (word === 'DSH' || /^PROJECT\.md$/.test(word)) continue
-          if (tip.includes(`/${word}`)) continue
-          // FR-016 (AC-029): в обычном тексте прописная внутри строки допустима только у имён собственных
-          // (DSH, PROJECT.md уже пропущены выше) и у первого слова назначения после « — »; все остальные
-          // слова предложения — со строчной. leadingProblem(word) === true значит «первая буква слова с прописной».
-          // Слово назначения считается первым только для чистого текста-подписи (session): у действий-команд
-          // назначение после « — » проверяется отдельно ниже, чтобы строчное слово после тире не проходило.
-          const afterDash = tip.slice(tip.indexOf(' — ') + 3)
-          const hasDash = tip.includes(' — ')
-          const isFirstOfPurpose = !hasDash && tip.startsWith(word)
-          if (hasDash && afterDash.startsWith(word)) {
-            // Первое слово назначения после тире — с заглавной; остальные назначения проверяются отдельно.
-            continue
-          }
-          if (!isFirstOfPurpose) {
-            assert.equal(leadingProblem(word), true, `${locale}/${action.key}: «${tip}» — лишняя прописная в «${word}»`)
-          } else {
-            // Первое слово строки или назначения — наоборот, с заглавной (leadingProblem=false).
-            assert.equal(leadingProblem(word), false, `${locale}/${action.key}: «${tip}» — первое слово «${word}» без заглавной`)
+      for (const stage of ['working', 'done']) {
+        const model = panel.popoverModel(panel.normalizePayload({
+          spec: '027', stage, report: 'context/spec/027/verification-report.md',
+        }), t)
+        for (const action of model.actions) {
+          assert.ok(typeof action.title === 'string' && action.title.length > 10, `${locale}/${action.key}: нет тултипа`)
+          if (action.kind === 'command') {
+            const [command, purpose] = action.title.split(' — ')
+            assert.equal(command, action.line, `${locale}/${action.key}: тултип не совпадает с командой`)
+            assert.ok(typeof purpose === 'string' && purpose.length > 5, `${locale}/${action.key}: нет назначения`)
           }
         }
-        if (action.kind === 'command') {
-          // Полная строка, которую отправит кнопка, затем назначение через тире со строчной буквы.
-          const [command, purpose] = tip.split(' — ')
-          assert.equal(command, action.line, `${locale}/${action.key}: в тултипе не точная строка кнопки «${tip}»`)
-          assert.ok(command.startsWith('/dspec ') || command.startsWith('@'), `${locale}/${action.key}: нет строки в «${tip}»`)
-          assert.ok(typeof purpose === 'string' && purpose.length > 5, `${locale}/${action.key}: нет назначения`)
-          // FR-016 (AC-029): назначение после тире — с заглавной (обычный текст), а не строчными.
-          if (locale === 'ru') assert.match(purpose, /^[А-ЯЁ]/, `${locale}/${action.key}: назначение «${purpose}» без заглавной`)
-          else assert.match(purpose, /^[A-Z]/, `${locale}/${action.key}: назначение «${purpose}» без заглавной`)
-        } else {
-          // У действий-страниц — подпись-назначение в регистре предложения и (где есть) команда страницы.
-          if (!tip.startsWith('/dspec ')) {
-            if (locale === 'ru') assert.match(tip, /^[А-ЯЁ]/, `${locale}/${action.key}: «${tip}» без заглавной первой буквы`)
-            else assert.match(tip, /^[A-Z]/, `${locale}/${action.key}: «${tip}» без заглавной первой буквы`)
-          }
-          const expected = { session: /^(Открыть|Open) /, switch: /^\/dspec switch <id> — /, newSpec: /^\/dspec new <(тема|topic)> — / }
-          assert.match(tip, expected[action.key], `${locale}/${action.key}: «${tip}»`)
-          // Переключение спеки и новая спека — команды-шаблоны: назначение после « — » с заглавной (FR-016/AC-029).
-          if (action.key === 'switch' || action.key === 'newSpec') {
-            assert.match(tip, /^\/dspec /, `${locale}/${action.key}: «${tip}» без команды`)
-          } else {
-            assert.equal(tip.startsWith('/dspec ') || tip.startsWith('@'), false, `${locale}/${action.key}: назначение действия-страницы`)
-          }
-          // Строки-шаблоны с тире (switch/newSpec): назначение после тире — с заглавной.
-          // Коды символов, а не regex: строки из vm-контекста в node:test ведут себя иначе.
-          if (tip.includes(' — ')) {
-            const purpose = tip.split(' — ')[1]
-            const c0 = purpose.charCodeAt(0)
-            if (locale === 'ru') assert.equal(c0 >= 0x410 && c0 <= 0x42f || c0 === 0x401, true, `${locale}/${action.key}: «${purpose}» без заглавной`)
-            else assert.equal(c0 >= 0x41 && c0 <= 0x5a, true, `${locale}/${action.key}: «${purpose}» без заглавной`)
-          }
-        }
-      }
-      // Отчёт прикладывается файлом `@<путь>`, а не командой: тултип честный.
-      const report = model.actions.find((a) => a.key === 'report')
-      assert.equal(report.line, '@context/spec/027/verification-report.md')
-      assert.equal(report.title, `${report.line} — ${locale === 'ru' ? 'Приложить отчёт о проверке в композер' : 'Attach the verification report to the composer'}`)
-      assert.match(report.title, /^@context\/spec\/027\/verification-report\.md — /)
-      assert.equal('tip.report' in panel.dictionaries[locale], true)
-      assert.equal(/\/dspec report/.test(panel.dictionaries[locale]['tip.report']), false)
-      // Ни один тултип действий не обещает несуществующую команду /dspec report.
-      assert.equal(model.actions.some((a) => String(a.title).includes('/dspec report')), false)
-      // Проверка на конкретных примерах.
-      const byKey = Object.fromEntries(model.actions.map((a) => [a.key, a.title]))
-      if (locale === 'ru') {
-        assert.equal(byKey.detach, '/dspec detach — Отвязать сессию от спеки, спека останется')
-        assert.equal(byKey.build, '/dspec build — Реализовать план с проверками')
-        assert.equal(panel.popoverModel(panel.normalizePayload({ spec: '027', stage: 'done' }), t).actions.find((a) => a.key === 'status').title,
-          '/dspec status — Показать стадию, гейты и следующий шаг')
-        // Подпись-назначение у действий-страниц — с заглавной первой буквы.
-        assert.equal(byKey.session, 'Открыть новую пустую сессию DSH')
-      } else {
-        assert.equal(byKey.detach, '/dspec detach — Unbind the session from the spec; the spec stays')
-        assert.match(byKey.build, /^\/dspec build — Implement/)
-        assert.equal(byKey.session, 'Open a new empty DSH session')
+        const report = model.actions.find((action) => action.key === 'report')
+        assert.equal(report.line, '@context/spec/027/verification-report.md')
+        assert.match(report.title, /^@context\/spec\/027\/verification-report\.md — /)
       }
     }
+    assert.match(source, /window\.confirm\(t\('confirm\.finish'\)\)/)
+    assert.match(source, /run\('\/dspec detach'\)/)
   })
 }

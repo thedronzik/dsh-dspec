@@ -7,9 +7,9 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { apply } from '../../lib/index.js'
 import { artifactsHash, approvalIsStale, completedMismatchWarning, invalidateStaleApproval } from '../../lib/approval.js'
@@ -33,7 +33,7 @@ export async function writePlan(specDir, { tasksDone = false, count = 3 } = {}) 
 
 /** Каталог workspace с одной спекой `001-demo`; возвращает её путь. */
 export async function workspaceWithSpec(prefix) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), prefix))
+  const dir = await makeTestDir(prefix)
   const specDir = path.join(dir, 'context', 'spec', '001-demo')
   await mkdir(specDir, { recursive: true })
   await mkdir(path.join(dir, '.dspec'), { recursive: true })
@@ -352,7 +352,7 @@ export async function run({ test }) {
   })
 
   await test('accept: quick-спека без tasks.md принимается', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-accept-quick-'))
+    const dir = await makeTestDir('dspec-accept-quick-')
     try {
       const specDir = path.join(dir, 'context', 'spec', '002-quick')
       await mkdir(specDir, { recursive: true })

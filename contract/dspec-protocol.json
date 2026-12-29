@@ -1,0 +1,103 @@
+{
+  "protocolVersion": "1.1",
+  "documentation": "docs/integration-protocol.md",
+  "statusContract": {
+    "version": 1,
+    "requiredCapabilities": [
+      "structured-blockers",
+      "structured-questions",
+      "report-freshness"
+    ]
+  },
+  "capabilities": [
+    "command-transitions",
+    "stage-write-boundaries",
+    "structured-status",
+    "opaque-request-preservation",
+    "continue-in-clean-chat",
+    "compatibility-check",
+    "project-map",
+    "execution-plan",
+    "context-pool",
+    "check-dag",
+    "role-lenses"
+  ],
+  "rules": [
+    "commands-only-for-state-changes",
+    "raw-text-is-planning-material",
+    "raw-text-grants-no-write",
+    "new-and-continue-at-chat-entry",
+    "explicit-id-for-continue",
+    "no-switch-in-integration",
+    "do-not-replace-stage-prompts",
+    "clean-chat-for-new-work",
+    "preserve-request-md"
+  ],
+  "commands": {
+    "new": {
+      "purpose": "start-work",
+      "changesState": true,
+      "startsModelTurn": true
+    },
+    "continue": {
+      "purpose": "attach-existing-spec",
+      "changesState": true,
+      "startsModelTurn": false
+    },
+    "plan": {
+      "purpose": "continue-planning",
+      "changesState": false,
+      "startsModelTurn": true
+    },
+    "build": {
+      "purpose": "approve-scope-and-implement",
+      "changesState": true,
+      "startsModelTurn": true
+    },
+    "accept": {
+      "purpose": "accept-result",
+      "changesState": true,
+      "startsModelTurn": false
+    },
+    "detach": {
+      "purpose": "detach-spec",
+      "changesState": true,
+      "startsModelTurn": false
+    }
+  },
+  "writePolicy": {
+    "planningStages": [
+      "draft",
+      "ready"
+    ],
+    "readOnlyStages": [
+      "review",
+      "done"
+    ],
+    "writeStages": [
+      "working"
+    ],
+    "planningArtifacts": [
+      "functional-spec.md",
+      "technical-considerations.md",
+      "tasks.md",
+      "execution-plan.json"
+    ],
+    "projectContextRefresh": [
+      "PROJECT.md",
+      "context/architecture.md"
+    ],
+    "pluginOwned": [
+      "request.md",
+      "state.json",
+      ".dspec/map.json",
+      "verification-report.md"
+    ],
+    "projectDocumentsRequireBuild": true
+  },
+  "versioning": {
+    "major": "breaking",
+    "minor": "additive",
+    "capability": "declared"
+  }
+}

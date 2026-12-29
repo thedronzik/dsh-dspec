@@ -4,9 +4,9 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { apply } from '../../lib/index.js'
 import {
@@ -23,7 +23,7 @@ import { panelHost } from './accept-stale.mjs'
 
 export async function run({ test }) {
   await test('legacy state без session.id не привязывает новую сессию', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-legacy-binding-'))
+    const dir = await makeTestDir('dspec-legacy-binding-')
     try {
       const config = { stateFile: '.dspec/state.json', specsDir: 'context/spec' }
       const spec = await createSpec(dir, config.specsDir, 'Старая', '# {{TOPIC}}')
@@ -51,7 +51,7 @@ export async function run({ test }) {
   })
 
   await test('detach: сессия отвязывается, спека и другие сессии целы', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-detach-'))
+    const dir = await makeTestDir('dspec-detach-')
     try {
       const config = { stateFile: '.dspec/state.json', specsDir: 'context/spec' }
       const spec = await createSpec(dir, config.specsDir, 'Отвязать', '# {{TOPIC}}')

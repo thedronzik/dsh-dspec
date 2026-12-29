@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="dspec — уточнение: крупнее строки и печать">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1020"/>
+      <stop offset="1" stop-color="#13233f"/>
+    </linearGradient>
+    <linearGradient id="seal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b8cff"/>
+      <stop offset="1" stop-color="#2fc9b4"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfdff"/>
+      <stop offset="1" stop-color="#e9effb"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#02060f" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="110.5" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="3"/>
+
+  <!-- spec sheet: page with a folded corner -->
+  <g filter="url(#soft)">
+    <path d="M169 104 H314 L361 151 V388 A20 20 0 0 1 341 408 H169 A20 20 0 0 1 149 388 V124 A20 20 0 0 1 169 104 Z" fill="url(#paper)"/>
+    <path d="M314 104 V131 A20 20 0 0 0 334 151 H361 Z" fill="#d3ddf2"/>
+  </g>
+
+  <!-- checklist: bolder rows for small sizes -->
+  <g>
+    <rect x="172" y="160" width="40" height="40" rx="12" fill="#eef3fc" stroke="#b6c5e2" stroke-width="3"/>
+    <rect x="232" y="172" width="96" height="16" rx="8" fill="#c8d4ec"/>
+    <rect x="172" y="222" width="40" height="40" rx="12" fill="#eef3fc" stroke="#b6c5e2" stroke-width="3"/>
+    <rect x="232" y="234" width="68" height="16" rx="8" fill="#c8d4ec"/>
+    <rect x="172" y="284" width="40" height="40" rx="12" fill="url(#seal)"/>
+    <path d="M182 304 l11 13 l21 -26" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="232" y="296" width="82" height="16" rx="8" fill="#bccbe8"/>
+  </g>
+
+  <!-- acceptance seal: the gate that closes the slice -->
+  <circle cx="360" cy="356" r="68" fill="url(#seal)" stroke="#0a1020" stroke-width="11"/>
+  <path d="M328 356 l24 26 l41 -51" fill="none" stroke="#ffffff" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

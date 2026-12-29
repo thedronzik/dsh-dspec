@@ -4,9 +4,9 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { buildStageMessage } from '../../lib/index.js'
 import { checkSpec } from '../../lib/checks.js'
@@ -57,7 +57,7 @@ export async function run({ test }) {
   })
 
   await test('plan-сообщение: маркеры request.md попадают в блок R-*', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-request-'))
+    const dir = await makeTestDir('dspec-request-')
     try {
       const specDir = path.join(dir, 'context', 'spec', '001-demo')
       await mkdir(specDir, { recursive: true })

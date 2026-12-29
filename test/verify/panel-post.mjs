@@ -6,9 +6,9 @@
  */
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 import { apply } from '../../lib/index.js'
 import { writeSpecState } from '../../lib/state.js'
 import { loadPanel } from './panel-stub.mjs'
@@ -48,7 +48,7 @@ function hostOf(workspace) {
 export async function run({ test }) {
   /** Рабочий каталог со спекой demo и указателем сессии sess. */
   const makeWorkspace = async (name, { sessions = ['sess'], shared, specs = ['006-demo'] } = {}) => {
-    const workspace = await mkdtemp(path.join(os.tmpdir(), `dspec-panel-${name}-`))
+    const workspace = await makeTestDir(`dspec-panel-${name}-`)
     await mkdir(path.join(workspace, '.dspec'), { recursive: true })
     for (const spec of specs) {
       const specDir = path.join(workspace, 'context', 'spec', spec)

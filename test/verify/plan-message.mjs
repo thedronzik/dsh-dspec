@@ -8,9 +8,9 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { buildStageMessage } from '../../lib/index.js'
 import { specGaps } from '../../lib/router.js'
@@ -103,7 +103,7 @@ export async function run({ test }) {
   })
 
   await test('plan: инструкция «создай PROJECT.md» только когда файла нет', async () => {
-    const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-project-block-'))
+    const dir = await makeTestDir('dspec-project-block-')
     try {
       const without = await buildStageMessage({ ...FIXTURE, stage: 'plan', workspace: dir })
       assert.match(without, /создай `PROJECT\.md`/)

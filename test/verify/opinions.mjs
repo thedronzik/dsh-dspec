@@ -67,7 +67,7 @@ const planMessage = (options = {}) => buildStageMessage({
  */
 export async function run({ test, tmp }) {
   await test('opinions: словарь ролей — id, название и фокус', () => {
-    assert.deepEqual(ROLE_IDS, ['analyst', 'techlead', 'tester', 'qa', 'devops', 'designer', 'frontend', 'backend', 'data'])
+    assert.deepEqual(ROLE_IDS, ['analyst', 'techlead', 'tester', 'qa', 'devops', 'designer', 'frontend', 'backend', 'data', 'llm'])
     assert.equal(ROLE_IDS.length, Object.keys(ROLES).length)
     // `qa` — отдельная роль приёмки: образец `roles=analyst,qa` из спеки 017.
     assert.equal(ROLES.qa.title, 'QA')

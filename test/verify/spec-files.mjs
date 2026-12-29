@@ -4,9 +4,9 @@
  */
 
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { allTasksDone, createSpec, deriveStage, listSpecs, stateForSpec } from '../../lib/state.js'
 import { checkReportCoverage, checkSpec, checkTasks } from '../../lib/checks.js'
@@ -137,7 +137,7 @@ export async function run({
     })
 
   await test('приёмка: нет артефактов — блок и предупреждение', async () => {
-      const dir = await mkdtemp(path.join(os.tmpdir(), 'dspec-accept-'))
+      const dir = await makeTestDir('dspec-accept-')
       try {
         assert.deepEqual(missingAcceptArtifacts(dir), ['tasks.md', 'verification-report.md'])
         assert.match(completedMismatchWarning({ stage: 'completed' }, dir), /унаследован/)

@@ -1,9 +1,9 @@
 /** Реестр долга приёмки: спеки, закрытые с открытыми AC. */
 
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
-import os from 'node:os'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { makeTestDir } from '../tmp.mjs'
 
 import { collectAcceptanceDebt, debtText } from '../../lib/debt.js'
 import { debtCommand } from '../../lib/commands/debt.js'
@@ -11,7 +11,7 @@ import { debtCommand } from '../../lib/commands/debt.js'
 /** @param {{ test: (label: string, fn: () => unknown) => Promise<void> }} ctx */
 export async function run({ test }) {
   await test('debt: собирает acceptanceDebt и не трогает закрытые без долга', async () => {
-    const workspace = await mkdtemp(path.join(os.tmpdir(), 'dspec-debt-'))
+    const workspace = await makeTestDir('dspec-debt-')
     try {
       const root = path.join(workspace, 'context', 'spec')
       const withDebt = path.join(root, '001-a')

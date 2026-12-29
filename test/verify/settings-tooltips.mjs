@@ -196,20 +196,16 @@ export async function run({ test }) {
       assert.equal(auto.command, '/dspec discuss off')
       assert.equal(panel.discussCliLine(t, off.next), off.command)
       assert.equal(panel.discussCliLine(t, on.next), on.command)
-      // Страница выбора: строка спеки называет команду с id.
-      assert.match(t('tip.switchSpec'), /^\/dspec switch — /)
-      // Создание спеки: команда `/dspec new` и что делает кнопка.
-      assert.match(t('tip.createSpec'), /^\/dspec new — /)
-      assert.match(t('tip.newSpec'), /^\/dspec new <(тема|topic)> — /)
+      // Входа в другую спеку из попапа больше нет.
+      const model = panel.popoverModel(panel.normalizePayload({ spec: '027' }), t)
+      assert.equal(model.actions.some((action) => ['switch', 'newSpec', 'session'].includes(action.key)), false)
     }
     const pop = slice('function Popover(', 'function SpecBar(')
     // Кнопка обсуждения: title и aria-label — подсказка действия клика.
     assert.match(pop, /'aria-pressed': discuss\.pressed,\n\s*title: discuss\.title,\n\s*'aria-label': discuss\.title,/)
-    // Строка выбора спеки: title с командой и назначением.
-    assert.match(pop, /style: styles\.pickerRow,\n\s*\/\/.*\n\s*title: `\$\{t\('tip\.switchSpec'\)\}: \$\{spec\.id\} — /)
-    assert.match(pop, /'aria-label': `\$\{t\('tip\.switchSpec'\)\}: \$\{spec\.id\} — /)
-    // Кнопка создания спеки: title и aria-label из словаря.
-    assert.match(pop, /disabled: draft\.trim\(\) === '',\n\s*title: t\('tip\.createSpec'\),\n\s*'aria-label': t\('tip\.createSpec'\),/)
+    // В попапе нет списка спек и формы создания.
+    assert.equal(pop.includes('styles.pickerRow'), false)
+    assert.equal(pop.includes('dspec-new-spec'), false)
     // «Сохранить глобально» и контролы: подсказки из модели.
     const card = slice('function SettingCard(', 'function SettingsPage(')
     assert.match(card, /title: item\.tips\.saveCommon,/)

@@ -36,20 +36,12 @@ export async function run({ test }) {
     assert.equal(model.gates[1].text, 'Отчёт не открыт')
     const primary = model.actions.filter((action) => action.primary).map((action) => action.key).join(',')
     assert.equal(primary, 'build')
-    // AC-008: «новая сессия» — первое действие ряда, не команда композера.
-    assert.equal(model.actions[0].key, 'session')
-    assert.equal(model.actions[0].kind, 'session')
-    assert.equal(model.actions[0].label, tRu('action.session'))
-    assert.equal(model.actions[0].disabled, true, 'без uiWorkspace кнопка disabled')
-    assert.equal(model.actions[0].primary, false)
-    // Переключение и новая спека раскрываются внутри попапа, команд не шлют.
-    assert.equal(model.actions[1].key, 'switch')
-    assert.equal(model.actions[1].kind, 'picker')
-    assert.equal(model.actions[1].label, tRu('action.switch'))
-    assert.equal(model.actions[2].key, 'newSpec')
-    assert.equal(model.actions[2].kind, 'input')
-    assert.equal(model.actions[2].label, tRu('action.newSpec'))
-    for (const action of model.actions.slice(3)) {
+    // Попап — только про текущую спеку: старт/выбор другой спеки в нём не живёт.
+    assert.equal(model.actions.some((action) => ['session', 'switch', 'newSpec'].includes(action.key)), false)
+    assert.deepEqual(Array.from(model.actions, (action) => action.key), ['build', 'status'])
+    assert.equal(model.actions[0].kind, 'command')
+    assert.equal(model.actions[0].label, tRu('action.build'))
+    for (const action of model.actions) {
       assert.equal(action.kind, 'command', `действие ${action.key}: kind`)
     }
     // Длинной кнопки refresh PROJECT.md больше нет: обновление — в предупреждении.
@@ -58,23 +50,18 @@ export async function run({ test }) {
     assert.deepEqual({ ...model.session }, { label: tRu('label.session'), value: 'панель 007' })
     assert.equal(model.context, undefined)
     const enabled = panel.popoverModel(payload, tRu, false, { canStartSession: true })
-    assert.equal(enabled.actions[0].disabled, false)
     assert.equal(enabled.actions.filter((action) => action.primary).map((action) => action.key).join(','), 'build')
-    assert.equal(panel.popoverModel(payload, tRu, false, {}).actions[0].disabled, true)
-    assert.equal(tEn('action.session'), 'Session')
     const en = panel.popoverModel(payload, tEn)
     assert.equal(en.gates[0].text, 'Not approved')
     assert.equal(en.gates[1].text, 'Report not open')
-    assert.equal(en.actions[0].label, 'Session')
-    assert.equal(en.actions[1].label, 'Switch')
-    assert.equal(en.actions[2].label, 'New')
-    // Отчёт добавляет ещё одно действие — тоже команда. Ряд команд теперь:
-    // plan, build, accept, status плюс report (спека 024: у draft рычаг plan).
+    assert.equal(en.actions[0].label, 'Build')
+    assert.equal(en.actions[1].label, 'Status')
+    // Отчёт добавляет одно действие — тоже команда.
     const withReport = panel.popoverModel(panel.normalizePayload({ spec: '007', stage: 'ready', report: 'r.md' }), tRu)
-    // Спека 027: добавлен detach, до report теперь 9 действий.
-    assert.deepEqual([withReport.actions.length, withReport.actions[7].key, withReport.actions[7].kind, withReport.actions[8].key, withReport.actions[8].kind], [9, 'detach', 'command', 'report', 'command'])
-    // Основная кнопка: review — accept, остальные стадии — build (или status).
-    const review = panel.popoverModel(panel.normalizePayload({ spec: '007', stage: 'review' }), tRu)
+    assert.deepEqual(Array.from(withReport.actions, (action) => action.key), ['build', 'status', 'report'])
+    assert.equal(withReport.actions[2].kind, 'command')
+    // Основная кнопка: review с готовым отчётом — accept.
+    const review = panel.popoverModel(panel.normalizePayload({ spec: '007', stage: 'review', report: 'r.md' }), tRu)
     assert.equal(review.actions.filter((action) => action.primary).map((action) => action.key).join(','), 'accept')
   })
 
@@ -124,18 +111,11 @@ export async function run({ test }) {
       assert.equal('scenario' in spec, false, `${spec.id}: слой статуса в списке`)
       assert.equal('status' in spec, false, `${spec.id}: поле статуса в списке`)
     }
-    // Порядок даёт host: незавершённые по убыванию, затем последняя завершённая.
+    // Список для продолжения больше не рисуется в попапе; данные снимка
+    // остаются совместимыми, но выбора спеки в клиенте нет.
     const model = panel.popoverModel({ specs }, tRu)
-    assert.equal(Array.from(model.picker.specs, (spec) => spec.id).join(','), '010,009,005')
-    assert.equal(Array.from(model.picker.specs, (spec) => spec.stage).join(','), 'ready,review,done')
-    assert.equal(model.picker.empty, false)
-    // В списке спек показывается стадия: строка пикера берёт `spec.stage`
-    // и падает на пустом значении в «нет».
-    const pickerLine = clientSource.split('\n').find((line) => line.includes('styles.pickerStage }, ` · '))
-    assert.ok(pickerLine !== undefined && pickerLine.includes('spec.stage'), 'в списке спек не стадия')
-    assert.equal(pickerLine.includes('spec.scenario'), false, 'в списке спек остался сценарный статус')
-    assert.equal(panel.popoverModel({}, tRu).picker.empty, true)
-    assert.equal(panel.popoverModel({ specs: [] }, tRu).picker.empty, true)
+    assert.equal(model.picker, undefined)
+    assert.equal(clientSource.includes('styles.pickerStage'), false, 'в попапе снова рисуется выбор спеки')
     // Обновление PROJECT.md — иконка в предупреждении, а не строка действий.
     const warned = panel.popoverModel({
       spec: '010',
@@ -149,10 +129,9 @@ export async function run({ test }) {
     // Действие из панели перезапрашивает снимок сразу и повторно (AC-019).
     assert.match(clientSource, /reloadRef\.current\?\.\(\)/)
     assert.match(clientSource, /setTimeout\(\(\) => reloadRef\.current\?\.\(\), 900\)/)
-    // Строка пикера отправляет команду переключения с id спеки.
-    assert.match(clientSource, /\/dspec switch \$\{spec\.id\}/)
-    // Поле темы уходит в композер как есть.
-    assert.match(clientSource, /\/dspec new \$\{topic\}/)
+    // Запуск другой работы из попапа удалён: только продолжение/новая в новом чате.
+    assert.equal(clientSource.includes('/dspec switch ${spec.id}'), false)
+    assert.equal(clientSource.includes('/dspec new ${topic}'), false)
   })
 
   await test('панель: действия в два ряда — движение спеки и дополнительные', () => {
@@ -171,7 +150,7 @@ export async function run({ test }) {
     }
     // Кнопка disabled: атрибут, без подмены title.
     assert.match(clientSource, /disabled: action\.disabled === true/)
-    assert.match(clientSource, /if \(action\.kind === 'session'\)/)
+    assert.match(clientSource, /if \(action\.kind === 'finish'\)/)
     assert.match(clientSource, /const movementKeys = \['plan', 'build', 'accept'\]/)
     assert.match(clientSource, /className: 'dspec-actions-row'/)
   })
@@ -204,9 +183,8 @@ export async function run({ test }) {
     assert.equal(model.session.value, 'Нет')
     assert.equal(model.header.tone, 'neutral')
     assert.equal(model.header.stage, '', 'без спеки стадия не выводится')
-    // Без спеки — только выбор: переключиться или создать; команд стадии нет.
-    assert.equal(Array.from(model.actions, (action) => `${action.key}${action.primary ? '*' : ''}`).join(','), 'switch,newSpec*')
-    assert.equal(model.actions.some((action) => action.kind === 'command'), false)
+    // Без спеки попапа нет: действий тоже нет.
+    assert.equal(model.actions.length, 0)
     assert.equal('scenario' in empty, false, 'в снимке нет слоя статуса')
   })
 
