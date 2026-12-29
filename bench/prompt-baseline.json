@@ -1,6 +1,6 @@
 {
   "reference": "v1.5.0",
-  "source": "git cat-file blob v1.5.0:prompts/*.md, LF-факт (2026-12-06); stages — факт собранных сообщений + ~7 % (2026-12-08: сжатие после request.md/opinion, короткая контекстная секция, условный блок PROJECT.md; бюджеты снижены с 46 000 до 37 000)",
+  "source": "git cat-file blob v1.5.0:prompts/*.md, LF-факт (2026-12-06); stages — факт собранных сообщений + ~7 % (2026-12-08: сжатие после request.md/opinion, короткая контекстная секция, условный блок PROJECT.md; бюджеты обновлены под правило уточнений plan)",
   "v150": {
     "_kernel.md": 1454,
     "plan.md": 3702,
@@ -9,30 +9,30 @@
     "fix.md": 1871
   },
   "stages": {
-    "plan": 13100,
-    "planRequest": 15700,
-    "build": 13200,
-    "verify": 16600,
-    "fix": 9800,
-    "opinion": 8600
+    "plan": 16300,
+    "planRequest": 19900,
+    "build": 14200,
+    "verify": 17500,
+    "fix": 11100,
+    "opinion": 9500
   },
-  "promptsTotal": 39800,
+  "promptsTotal": 46500,
   "budget": {
-    "prompts/_kernel.md": 6542,
-    "prompts/plan.md": 5569,
+    "prompts/_kernel.md": 7500,
+    "prompts/plan.md": 7900,
     "prompts/opinion.md": 1683,
     "prompts/build.md": 6049,
     "prompts/verify.md": 8061,
-    "prompts/fix.md": 2863,
+    "prompts/fix.md": 3360,
     "prompts/opinions.md": 800,
-    "prompts/request.md": 2400,
+    "prompts/request.md": 3430,
     "prompts/project.md": 2650,
     "prompts/manual-tests.md": 1650,
-    "prompts/repair.md": 1379,
+    "prompts/repair.md": 1730,
     "templates/functional-spec.md": 698,
     "templates/technical-considerations.md": 1561,
     "templates/tasks.md": 1100,
     "templates/verification-report.md": 1071,
-    "templates/project.md": 571
+    "templates/project.md": 202
   }
 }

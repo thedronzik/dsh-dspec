@@ -225,7 +225,7 @@ export async function run({ test, tmp }) {
     const dir = new URL('../../prompts/', import.meta.url)
     let total = 0
     for (const name of await readdir(dir)) total += bytes(await readFile(new URL(name, dir), 'utf8'))
-    assert.ok(total <= 39800, `prompts ${total} > 39800`)
+    assert.ok(total <= 46500, `prompts ${total} > 46500`)
   })
 
   await test('промпты: служебная разметка — только {{…}}, угловые скобки подаются как текст', async () => {

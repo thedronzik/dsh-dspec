@@ -82,6 +82,57 @@ export async function run({ test, tmp }) {
     }
   })
 
+  await test('checkProjectText: структура и продуктовые границы технической карты', () => {
+    const valid = [
+      '# Проект',
+      '',
+      '- **Стек:** JavaScript, Node.js >=22 — `package.json`',
+      '- **Проверка:** `npm test` — `package.json`',
+      '- **Структура:** `lib/`, `test/`',
+      '- **Конвенции:** ESM, `не определено`',
+      '- **Не делать:** не трогать `node_modules`',
+    ].join('\n')
+    assert.deepEqual(checkProjectText(valid), [])
+    assert.deepEqual(checkProjectText(valid.split('\n').slice(2).join('\n')), [], 'заголовок необязателен')
+
+    const base = valid.split('\n')
+    const replace = (index, value) => base.map((line, i) => (i === index ? value : line)).join('\n')
+    const reject = (text, pattern, label) => {
+      const problems = checkProjectText(text)
+      assert.ok(problems.length > 0, `${label}: нет замечаний`)
+      if (pattern !== undefined) assert.ok(problems.some((problem) => pattern.test(problem)), `${label}: ${problems.join('; ')}`)
+    }
+    // Лишние и недопустимые разделы, строки и заголовки.
+    reject(replace(2, '- **Требования:** экспорт отчёта'), /недопустимый раздел|нет раздела/, 'продуктовый раздел')
+    reject(`${valid}\n- **Приоритеты:** высокий`, /недопустимый раздел/, 'лишний раздел')
+    reject(`${valid}\n## План`, /лишний заголовок/, 'лишний заголовок')
+    reject(`${valid}\nПродуктовые требования живут в спеке.`, /лишняя строка/, 'лишняя строка')
+    reject(replace(2, '- **Стек:** Node\n- **Стек:** другой'), /повторяется/, 'повтор раздела')
+    reject(replace(4, '- **Конвенции:**'), /пустой раздел/, 'пустой раздел')
+    reject(base.slice(0, 5).join('\n'), /нет раздела/, 'нет раздела')
+    // Продуктовые поля, история, планы и нестабильные значения.
+    const markers = [
+      ['FR-001', /маркеры требований/],
+      ['AC-001', /маркеры требований/],
+      ['T-001', /маркеры требований/],
+      ['Slice 1', /маркеры требований/],
+      ['roadmap и приоритеты', /продуктовые требования/],
+      ['очередь и статусы работ', /продуктовые требования/],
+      ['продуктовое решение и история решений', /продуктовые требования/],
+      ['Спека 026', /ссылка на спеку/],
+      ['TODO', /заготовки, история/],
+      ['2.0.0', /версия пакета/],
+      ['2026-12-28', /дата/],
+      ['437 тестов', /счётчик тестов/],
+      ['9/9', /счётчик тестов/],
+    ]
+    for (const [marker, pattern] of markers) {
+      reject(replace(5, `- **Конвенции:** ${marker}`), pattern, marker)
+    }
+    // Проверяемые технические факты и неизвестное значение допустимы.
+    assert.deepEqual(checkProjectText(replace(5, '- **Конвенции:** Node.js >=22, `npm test`, `package.json`, не определено')), [])
+  })
+
     await test('projectFile: корень по умолчанию и свой путь', () => {
     assert.equal(projectFile('/ws'), path.resolve('/ws', 'PROJECT.md'))
     assert.equal(projectFile('/ws', { projectFile: 'docs/PROJECT.md' }), path.resolve('/ws', 'docs/PROJECT.md'))
@@ -104,14 +155,17 @@ export async function run({ test, tmp }) {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
     const text = await readFile(path.join(root, 'PROJECT.md'), 'utf8')
     const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'))
-    assert.ok(text.includes(pkg.version), `PROJECT.md должен содержать версию ${pkg.version}`)
+    assert.equal(text.includes(pkg.version), false, `PROJECT.md не должен содержать версию пакета ${pkg.version}`)
     assert.ok(text.includes(pkg.scripts.test), 'PROJECT.md должен содержать фактическую команду npm test')
     const problems = checkProjectText(text)
     assert.deepEqual(problems, [], `checkProjectText: ${problems.join('; ')}`)
+    assert.doesNotMatch(text, /плагин|plugin/iu, 'в карте не должно быть упоминаний сторонних плагинов')
     const paths = [...text.matchAll(/`(lib\/[^`]+\.js)`/g)].map((match) => match[1])
     assert.ok(paths.length >= 5, 'в PROJECT.md перечислены модули lib/')
     const missing = paths.filter((rel) => !existsSync(path.join(root, rel)))
     assert.deepEqual(missing, [], `в PROJECT.md пути, которых нет: ${missing.join(', ')}`)
+    const broken = missingProjectPaths(text, root)
+    assert.deepEqual(broken.missing, [], `в PROJECT.md битые пути: ${broken.missing.join(', ')}`)
   })
 
   await test('plan: PROJECT.md из корня, а не из specsDir', async () => {
@@ -125,4 +179,3 @@ export async function run({ test, tmp }) {
     assert.doesNotMatch(message, /docs\/specs\/PROJECT\.md/)
   })
 }
-

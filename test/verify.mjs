@@ -24,6 +24,7 @@ import { run as runPrompts } from './verify/prompts.mjs'
 import { run as runPromptsBudget } from './verify/prompts-budget.mjs'
 import { run as runBudget } from './verify/budget.mjs'
 import { run as runProject } from './verify/project.mjs'
+import { run as runProjectPolicy } from './verify/project-policy.mjs'
 import { run as runSettings } from './verify/settings.mjs'
 import { run as runSettingsPanel } from './verify/settings-panel.mjs'
 import { run as runSettingsPopover } from './verify/settings-popover.mjs'
@@ -45,6 +46,7 @@ import { run as runPlanGate } from './verify/plan-gate.mjs'
 import { run as runPlanCommand } from './verify/plan-command.mjs'
 import { run as runPlanMessage } from './verify/plan-message.mjs'
 import { run as runPlanAutocheck } from './verify/plan-autocheck.mjs'
+import { run as runClarifications } from './verify/clarifications.mjs'
 import { run as runNewGuard } from './verify/new-guard.mjs'
 import { run as runRequest } from './verify/request.mjs'
 import { run as runResponse } from './verify/response.mjs'
@@ -99,6 +101,7 @@ await runPrompts({ test, tmp })
 await runPromptsBudget({ test, tmp })
 await runBudget({ test, tmp })
 await runProject({ test, tmp })
+await runProjectPolicy({ test, tmp })
 await runSettings({ test, tmp })
 await runSettingsPanel({ test })
 await runSettingsPopover({ test })
@@ -120,6 +123,7 @@ await runPlanGate({ test, tmp })
 await runPlanCommand({ test, tmp })
 await runPlanMessage({ test, tmp })
 await runPlanAutocheck({ test, tmp })
+await runClarifications({ test, tmp })
 await runNewGuard({ test, tmp })
 await runRequest({ test, tmp })
 await runResponse({ test })
