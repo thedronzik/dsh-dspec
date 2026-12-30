@@ -181,7 +181,7 @@ export async function run({ test, tmp }) {
     }
   })
 
-  await test('AC-017, AC-018: маркеры и вопросы гейтов', async () => {
+  await test('AC-017, AC-018: маркер NEEDS CLARIFICATION — настоящий вопрос', async () => {
     const ws = await workspace()
     try {
       const marker = 'Вопрос ко мне: [NEEDS CLARIFICATION: какой формат по умолчанию]'
@@ -199,28 +199,6 @@ export async function run({ test, tmp }) {
       assert.equal(q.id, second.openQuestions.find((item) => item.source === 'needs-clarification').id, 'id вопроса детерминирован')
       assert.ok(first.blockers.some((b) => b.code === 'open-question' && b.questionId === q.id && b.blocking === true))
 
-      // Гейт Г1: вопрос gate:gate1 со ссылкой из блокера gate-pending.
-      await writeSpec(ws, '002-gate1', { tasks: tasksText() })
-      const ready = (await service.get(ws, '002-gate1')).snapshot
-      assert.equal(ready.stage, 'ready')
-      const g1 = ready.openQuestions.find((item) => item.id === 'gate:gate1')
-      assert.ok(g1, 'на ready есть вопрос gate:gate1')
-      assert.equal(g1.source, 'gate')
-      assert.equal(g1.blocking, true)
-      assert.ok(ready.blockers.some((b) => b.code === 'gate-pending' && b.questionId === 'gate:gate1' && b.blocking === true))
-
-      // Гейт Г2: вопрос gate:gate2 на review со свежим отчётом.
-      await writeSpec(ws, '003-gate2', {
-        tasks: tasksText(true),
-        report: REPORT_PASS,
-        state: { stage: 'review', approvedAt: '2026-12-06T09:00:00.000Z' },
-      })
-      const review = (await service.get(ws, '003-gate2')).snapshot
-      const g2 = review.openQuestions.find((item) => item.id === 'gate:gate2')
-      assert.ok(g2, 'на review есть вопрос gate:gate2')
-      assert.equal(g2.source, 'gate')
-      assert.equal(g2.blocking, true)
-      assert.ok(review.blockers.some((b) => b.code === 'gate-pending' && b.questionId === 'gate:gate2'))
     } finally {
       await rm(ws, { recursive: true, force: true })
     }
@@ -321,6 +299,7 @@ export async function run({ test, tmp }) {
     try {
       const { approvalIsStale } = await import('../../lib/approval.js')
       for (const legacy of ['approved', 'implemented', 'verified', 'completed']) {
+        const terminal = legacy === 'completed'
         const done = legacy === 'verified' || legacy === 'completed'
         await writeSpec(ws, `001-${legacy}`, {
           state: { stage: legacy, approvedAt: '2026-12-06T09:00:00.000Z', approvalHash: 'deadbeef' },
@@ -329,9 +308,18 @@ export async function run({ test, tmp }) {
         })
         const snap = (await service.get(ws, `001-${legacy}`)).snapshot
         assert.notEqual(snap.stage, 'unknown', `${legacy}: алиас не должен стать unknown`)
-        assert.ok(snap.blockers.some((b) => b.code === 'approval-stale' && b.blocking === true), `${legacy}: нет approval-stale`)
         const stale = await approvalIsStale(path.join(ws, SPECS_DIR, `001-${legacy}`), { stage: legacy })
-        assert.equal(snap.blockers.some((b) => b.code === 'approval-stale'), stale, `${legacy}: расхождение с approvalIsStale`)
+        if (terminal) {
+          // done: остаточные замечания — только предупреждения, стадия не меняется.
+          assert.equal(stale, false, `${legacy}: на done одобрение не блокирует`)
+          assert.equal(snap.stage, 'done')
+          assert.equal(snap.accepted, true)
+          assert.ok(snap.warnings.some((b) => b.code === 'approval-stale' && b.blocking === false), `${legacy}: нет предупреждения approval-stale`)
+          assert.equal(snap.blockers.some((b) => b.code === 'approval-stale'), false, `${legacy}: на done нет блокера`)
+        } else {
+          assert.ok(snap.blockers.some((b) => b.code === 'approval-stale' && b.blocking === true), `${legacy}: нет approval-stale`)
+          assert.equal(snap.blockers.some((b) => b.code === 'approval-stale'), stale, `${legacy}: расхождение с approvalIsStale`)
+        }
       }
     } finally {
       await rm(ws, { recursive: true, force: true })
@@ -367,7 +355,7 @@ export async function run({ test, tmp }) {
       const snap = (await service.get(ws, '001-minimal')).snapshot
       assertShape(snap)
       assert.deepEqual(Object.keys(snap).sort(), [
-        'blockers', 'capabilities', 'checks', 'contractVersion', 'diagnostics', 'dir', 'gates',
+        'accepted', 'blockers', 'capabilities', 'checks', 'contractVersion', 'diagnostics', 'dir', 'gates',
         'id', 'nextCommand', 'nextStep', 'nextText', 'openQuestions', 'progress', 'report',
         'slug', 'stage', 'topic', 'warnings',
       ])

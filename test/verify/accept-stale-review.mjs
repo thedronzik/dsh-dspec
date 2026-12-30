@@ -124,18 +124,18 @@ export async function run({ test }) {
       const reset = await invalidateStaleApproval({
         workspace: dir, stateFile: '.dspec/state.json', specDir, state: await readSpecState(specDir),
       })
-      assert.equal(reset, true)
-      // Markdown не переписывается: состояние done снято в state.json.
+      assert.equal(reset, false, 'done — принятое решение, правка артефакта его не откатывает')
+      // Markdown и state.json не переписываются: стадия остаётся done.
       const text = await readFile(path.join(specDir, 'functional-spec.md'), 'utf8')
       assert.equal(text, beforeText)
       assert.doesNotMatch(text, /Status:\*\* Completed/)
-      assert.notEqual(await deriveStage(specDir, await readSpecState(specDir)), 'done')
-      // Тот же снимок панели: предупреждения нет.
+      assert.equal(await deriveStage(specDir, await readSpecState(specDir)), 'done')
+      // Снимок панели: done остаётся done, замечание — предупреждение.
       await mkdir(path.join(dir, '.dspec', 'sessions'), { recursive: true })
       await writeFile(path.join(dir, '.dspec', 'sessions', 's1.json'), JSON.stringify({ spec: '001-demo', session: { id: 's1', name: 'S' } }))
       const payload = await panelHost(dir, 's1', { s1: { session: { header: { id: 's1', cwd: dir } } } })()
-      assert.equal(payload.stage, 'ready', `стадия после сброса: ${JSON.stringify(payload.stage)}`)
-      assert.equal(payload.warnings.some((warning) => /закрыто по артефакту/.test(warning)), false, payload.warnings.join('; '))
+      assert.equal(payload.stage, 'done', `стадия после правки: ${JSON.stringify(payload.stage)}`)
+      assert.equal(payload.warnings.some((warning) => /одобрение устарело/.test(warning)), true, payload.warnings.join('; '))
     } finally {
       await rm(dir, { recursive: true, force: true })
     }

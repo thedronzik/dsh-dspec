@@ -64,7 +64,7 @@ export async function writeSpec(workspace, dir, { spec, tasks, tech = true, repo
 export function assertShape(snapshot) {
   for (const key of [
     'contractVersion', 'capabilities', 'id', 'dir', 'slug', 'topic', 'stage', 'nextStep',
-    'nextCommand', 'nextText', 'gates', 'report', 'checks', 'progress', 'openQuestions',
+    'nextCommand', 'nextText', 'gates', 'accepted', 'report', 'checks', 'progress', 'openQuestions',
     'blockers', 'warnings', 'diagnostics',
   ]) {
     assert.ok(key in snapshot, `снимок: нет поля ${key}`)
@@ -76,6 +76,12 @@ export function assertShape(snapshot) {
   for (const key of ['gates', 'report', 'checks', 'progress']) {
     for (const [name, value] of Object.entries(snapshot[key])) assert.notEqual(value, undefined, `${key}.${name} undefined`)
   }
+  for (const gate of ['g1', 'g2']) {
+    assert.equal(typeof snapshot.gates[gate], 'object', `gates.${gate}`)
+    assert.equal(typeof snapshot.gates[gate].ready, 'boolean', `gates.${gate}.ready`)
+    assert.ok(Array.isArray(snapshot.gates[gate].blockers), `gates.${gate}.blockers`)
+  }
+  assert.equal(typeof snapshot.accepted, 'boolean')
   for (const key of ['openQuestions', 'blockers', 'warnings', 'diagnostics']) {
     assert.ok(Array.isArray(snapshot[key]), `${key} — массив`)
   }

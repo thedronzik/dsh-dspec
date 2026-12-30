@@ -4,6 +4,8 @@
 Тема: **{{TOPIC}}**.
 Другие спеки в `{{SPECS_DIR}}` **не читай**.
 За один проход создай `functional-spec.md`, `technical-considerations.md`, `tasks.md`; для не-quick спеки — `execution-plan.json`.
+Глубина: **{{DEPTH}}** ({{DEPTH_REASON}}). {{DEPTH_TARGETS}}.
+Не перечитывай неизменённые файлы и не исследуй внутренности DSH для стандартных артефактов.
 
 ## Контекст проекта
 Если `{{PROJECT_FILE}}` есть — прочитай и не редактируй; обновление — `/dspec project refresh`. {{PROJECT_CREATE}}

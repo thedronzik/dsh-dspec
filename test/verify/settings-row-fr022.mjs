@@ -27,7 +27,7 @@ const base = {
   key: 'review', title: 'Слепое ревью', label: 'Слепое ревью', value: 'blocking', allowed: ['off', 'advisory', 'blocking'],
   scope: 'spec', scopeLabel: 'Спека', hint: 'х', control: 'select', inheritLabel: 'По умолчанию (advisory)',
   disabled: false, resettable: true, resetLine: '/r', line: (v) => `/l ${v}`, commonLine: (v) => `/c ${v}`,
-  tip: { purpose: 'p', values: [], storage: 's' }, tips: { select: 's', saveCommon: 'sc' }, step: 1,
+  tip: { purpose: 'p', values: [], storage: 's' }, tips: { select: 's', saveCommon: 'sc', reset: 'r' }, step: 1,
 }
 
 /** Дети корневой div SettingCard: [cardHead, controlCell, cardFoot]. */
@@ -88,26 +88,27 @@ export async function run({ test }) {
       const control = cell.props.children[0]
       assert.ok(['SelectControl', 'StepperControl', 'TextControl'].includes(control.type.name), control.type.name)
       assert.equal(cell.props.children.length, 1)
-      // Подвал: область действия, затем «Сохранить глобально» только для не-common.
+      // Подвал: область действия, затем сброс своего значения сессии.
       const [scope, button] = foot.props.children
       assert.equal(scope.type, 'span')
       assert.equal(scope.props.style, panel.styles.scope)
       assert.equal([].concat(scope.props.children).join(''), item.scopeLabel)
-      assert.equal(button != null, item.scope !== 'common')
+      assert.equal(button != null, item.resettable)
       if (button != null) {
         assert.equal(button.type, 'button')
-        assert.equal([].concat(button.props.children).join(''), 'Сохранить глобально')
+        assert.equal([].concat(button.props.children).join(''), 'Убрать значение сессии')
         assert.equal(button.props.className, 'dspec-link dspec-ctl')
         assert.equal(button.props.style, panel.styles.linkButton)
-        assert.equal(button.props['aria-label'], `Сохранить глобально: ${item.title}`)
+        assert.equal(button.props.title, item.tips.reset)
+        assert.equal(button.props['aria-label'], `Убрать значение сессии: ${item.title}`)
       }
-      assert.equal(foot.props.children.length, item.scope === 'common' ? 1 : 2)
+      assert.equal(foot.props.children.length, item.resettable ? 2 : 1)
     }
-    // Клик по кнопке шлёт commonLine(value), а не line контрола.
+    // Клик по кнопке сбрасывает значение сессии к умолчанию.
     const runs = []
     const [, , foot] = cardKids(base, (line) => runs.push(line))
     foot.props.children[1].props.onClick()
-    assert.deepEqual(runs, ['/c blocking'])
+    assert.deepEqual(runs, ['/r'])
     // Исходник: title → InfoTip → controlCell → scope → кнопка.
     const from = source.indexOf('function SettingCard(')
     const card = source.slice(from, source.indexOf('function SettingsPage(', from))

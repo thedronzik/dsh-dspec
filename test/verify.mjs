@@ -35,6 +35,7 @@ import { run as runSettingsCase } from './verify/settings-case.mjs'
 import { run as runSettingsLiveDom } from './verify/settings-live-dom.mjs'
 import { run as runSettingsColumns } from './verify/settings-columns.mjs'
 import { run as runSettingsRowFr022 } from './verify/settings-row-fr022.mjs'
+import { run as runPluginSettings } from './verify/plugin-settings.mjs'
 import { run as runCommands } from './verify/commands.mjs'
 import { run as runHandoff } from './verify/handoff.mjs'
 import { run as runDebt } from './verify/debt.mjs'
@@ -77,6 +78,14 @@ import { run as runTaskData } from './verify/task-data.mjs'
 import { run as runStatusContract } from './verify/status-contract.mjs'
 import { run as runStatusService } from './verify/status-service.mjs'
 import { run as runStatusIntegration } from './verify/status-integration.mjs'
+import { run as runStatusGates } from './verify/status-gates.mjs'
+import { run as runDoneAccepted } from './verify/done-accepted.mjs'
+import { run as runApprovalFingerprint } from './verify/approval-fingerprint.mjs'
+import { run as runContinueAccept } from './verify/continue-accept.mjs'
+import { run as runDepth } from './verify/depth.mjs'
+import { run as runReviewRisk } from './verify/review-risk.mjs'
+import { run as runFeatureCardBudget } from './verify/feature-card-budget.mjs'
+import { run as runRetryUsage } from './verify/retry-usage.mjs'
 
 let passed = 0
 const failures = []
@@ -119,6 +128,7 @@ await runSettingsCase({ test })
 await runSettingsLiveDom({ test })
 await runSettingsColumns({ test })
 await runSettingsRowFr022({ test })
+await runPluginSettings({ test })
 await runCommands({ test, tmp })
 await runHandoff({ test, tmp })
 await runDebt({ test, tmp })
@@ -161,6 +171,14 @@ await runTaskData({ test })
 await runStatusContract({ test, tmp })
 await runStatusService({ test, tmp })
 await runStatusIntegration({ test, tmp })
+await runStatusGates({ test, tmp })
+await runDoneAccepted({ test, tmp })
+await runApprovalFingerprint({ test, tmp })
+await runContinueAccept({ test, tmp })
+await runDepth({ test, tmp })
+await runReviewRisk({ test, tmp })
+await runFeatureCardBudget({ test, tmp })
+await runRetryUsage({ test, tmp })
 
 await cleanupTestTempRoot()
 

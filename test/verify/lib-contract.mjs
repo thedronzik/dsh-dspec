@@ -24,6 +24,7 @@ export async function run({ test }) {
   await test('lib/index.js: фиксированный список публичных экспортов', async () => {
     const module = await import('../../lib/index.js')
     assert.deepEqual(Object.keys(module).sort(), [
+      'Config',
       'DEFAULTS',
       'MESSAGE_ASSETS',
       'STAGE_ASSETS',
@@ -126,7 +127,14 @@ export async function run({ test }) {
     const digest = createHash('sha256').update(client).digest('hex')
     // 2026-12-29: чип и попап перепроектированы под выбор спеки при входе в чат
     // (new/continue, чип только после привязки, попап только про текущую спеку).
-    assert.equal(digest, '7dc5151ccdfcb4001e768fd7afcaec2138d9705224061817c9bca6332cf54146', 'client.js изменён вне приёмки спеки')
+    // 2026-12-29: нативная страница настроек плагина DSH — слот plugins.row.config
+    // (строка @thedronzik/dsh-dspec#dspec), форма на props.form, умолчания из Config;
+    // плюс форма напрямую во вкладке Settings (plugins.bundle.config) через configForms.
+    // 2026-12-30: настройки плагина — сами умолчания без пометок «по умолчанию/изменено»;
+    // описание отдельным абзацем и список значений с жирным значением;
+    // попап — только умолчание плагина или переопределение сессии.
+    // 2026-12-30: S5–S9 — новые настройки depth/reviewRisk/бюджеты/reasoning в манифесте и словарях.
+    assert.equal(digest, '26199bda422310cd10d5d990e55d08e101579e854ab0c0d5b7d36c0c5f7c1e13', 'client.js изменён вне приёмки спеки')
     assert.ok(client.startsWith('/**'), 'client.js начинается с шапки комментария')
     assert.match(client, /__ModuleLoader__\.load\(\{/)
     assert.match(client, /convenience|dspec/, 'client.js содержит код панели dspec')

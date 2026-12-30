@@ -138,7 +138,7 @@ export async function run({ test, tmp }) {
     }
   })
 
-  await test('AC-003: устаревшее одобрение сбрасывается только в state.json', async () => {
+  await test('S2: done не сбрасывается устаревшим одобрением и не переписывает markdown', async () => {
     const { dir, specDir } = await workspaceWithSpec('dspec-026-stale-')
     try {
       await writeReview(dir, specDir)
@@ -151,12 +151,12 @@ export async function run({ test, tmp }) {
       const reset = await invalidateStaleApproval({
         workspace: dir, stateFile: '.dspec/sessions/s1.json', specDir, state: await readSpecState(specDir),
       })
-      assert.equal(reset, true)
+      assert.equal(reset, false, 'done — принятое решение, остаточные замечания его не откатывают')
       assert.equal(await readFile(specFile, 'utf8'), legacyText, 'invalidateStaleApproval переписал markdown')
       const saved = await readSpecState(specDir)
-      assert.equal(saved.stage, 'ready')
-      assert.equal('approvalHash' in saved, false)
-      assert.equal('acceptedAt' in saved, false)
+      assert.equal(saved.stage, 'done')
+      assert.equal(saved.approvalHash, 'deadbeefdeadbeef')
+      assert.equal(saved.acceptedAt, '2026-12-05T10:00:00.000Z')
     } finally {
       await rm(dir, { recursive: true, force: true })
     }

@@ -59,7 +59,7 @@ export async function run({ test }) {
     assert.equal(panel.styles.infoList.display, 'flex')
     assert.equal(panel.styles.infoItem.display, 'grid')
     assert.equal(panel.styles.infoItem.gridTemplateColumns, 'max-content minmax(0, 1fr)')
-    assert.equal(panel.styles.infoCode.fontWeight, 600)
+    assert.equal(panel.styles.infoCode.fontWeight, 700)
     assert.equal(panel.styles.infoText.lineHeight, '1.45')
     assert.equal(panel.styles.infoStorage.borderTop, '1px solid var(--dsw-alias-border-l1)')
     assert.equal(panel.styles.infoStorage.paddingTop, '8px')

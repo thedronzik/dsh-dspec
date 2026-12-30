@@ -151,7 +151,11 @@ draft   ──tasks.md──>  ready  ──[Г1]──>  working  ──отч�
 доказательством; в отчёте нет AC, которых нет в спеке; открытый
 `[NEEDS CLARIFICATION: …]` в `functional-spec.md` держит `draft`.
 
-Настройки (`/dspec settings` пишет в `.dspec/config.json`, профиль править не нужно):
+Настройки по умолчанию задаются в нативной панели DSH **Plugins → dspec → Settings**
+и хранятся в `config` строки плагина профиля (`cordis.patch.yml`, схема — `lib/config-schema.js`);
+встроенные значения — `DEFAULTS`. В попапе — переопределения конкретной сессии: действует
+либо умолчание плагина, либо своё значение сессии (поле `settings` в её `state.json`);
+`/dspec settings` продолжает поддерживать общий `.dspec/config.json` для CLI:
 
 ```yaml
 - id: dspec

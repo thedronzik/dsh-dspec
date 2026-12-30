@@ -83,7 +83,7 @@ export async function run({ test }) {
     assert.deepEqual([...item.tip.values.map((row) => [row.value, row.text])], [
       ['off', 'Не запускать'], ['advisory', 'Записать вердикт'], ['blocking', 'Остановить'],
     ])
-    assert.match(item.tip.storage, /^Хранится: Персональное$/)
+    assert.match(item.tip.storage, /^Хранится: В сессии$/)
     // Старый снимок без purpose/valueHints не падает и даёт список вариантов.
     const legacy = modelOf([{
       key: 'evidence', title: 'Доказательства', value: 'required',
@@ -102,7 +102,7 @@ export async function run({ test }) {
     ])
     const byKey = Object.fromEntries(model.items.map((item) => [item.key, item]))
     assert.equal(byKey.batching.control, 'select')
-    assert.equal(byKey.batching.inheritLabel, 'Глобальное (all)')
+    assert.equal(byKey.batching.inheritLabel, 'По умолчанию (all)')
     assert.equal(byKey.review.inheritLabel, 'По умолчанию (advisory)')
     assert.equal(byKey.evidence.inheritLabel, 'По умолчанию (required)')
     const select = slice('function SelectControl(', 'function SettingCard(')

@@ -13,7 +13,7 @@ import { artifactsHash, DEFAULTS, parseSettingsArg, settingsText } from '../../l
 import { effectiveOpinions, pickRoles, ROLE_IDS } from '../../lib/opinions.js'
 import { projectFile, projectState } from '../../lib/project.js'
 import { repairChoice, repairPrompt, repairQuestions, repairText } from '../../lib/repair.js'
-import { applyAnswer, settingsTable, settingsTableFor, settingsValue, withSpecSetting, withoutSpecSetting, wizardKeyOptions, wizardValueOptions } from '../../lib/settings.js'
+import { SETTINGS_SPEC, applyAnswer, settingsTable, settingsTableFor, settingsValue, withSpecSetting, withoutSpecSetting, wizardKeyOptions, wizardValueOptions } from '../../lib/settings.js'
 import { readEffectiveSettings, readSettingsLayers } from '../../lib/settings-scope.js'
 import { readConfig, writeConfig, writeSpecState } from '../../lib/state.js'
 import { settingsCommand } from '../../lib/commands/settings.js'
@@ -70,7 +70,7 @@ export async function run({ test, tmp }) {
       orchestrator: { reasoningEffort: 'high' }, opinions: 'on', roles: 'analyst,qa' }
     const table = settingsTable(config)
     const rows = table.split('\n').filter((line) => line.startsWith('| ') && !line.includes('---'))
-    assert.equal(rows.length, 14, 'заголовок и 13 настроек')
+    assert.equal(rows.length, SETTINGS_SPEC.length + 1, 'заголовок и все настройки')
     assert.ok(table.split('\n').length <= 30)
     assert.match(table, /\| opinions \| on \| off · on · auto \|/)
     assert.match(table, /\| roles \| analyst,qa \| auto · /)
@@ -80,7 +80,7 @@ export async function run({ test, tmp }) {
   await test('мастер настроек: варианты ключа и значения, применение', () => {
     const config = { review: 'advisory', projectMaxLines: 60 }
     const keys = wizardKeyOptions(config)
-    assert.equal(keys.length, 14, '13 ключей и «ничего не менять»')
+    assert.equal(keys.length, SETTINGS_SPEC.length + 1, 'все ключи и «ничего не менять»')
     assert.ok(keys.some((option) => option.label === 'ничего не менять'))
     assert.ok(keys.find((option) => option.label === 'review').description.includes('advisory'))
     assert.ok(keys.find((option) => option.label === 'opinions').description.includes('off'))

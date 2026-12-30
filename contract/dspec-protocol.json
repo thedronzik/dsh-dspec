@@ -2,11 +2,12 @@
   "protocolVersion": "1.1",
   "documentation": "docs/integration-protocol.md",
   "statusContract": {
-    "version": 1,
+    "version": 2,
     "requiredCapabilities": [
       "structured-blockers",
       "structured-questions",
-      "report-freshness"
+      "report-freshness",
+      "structured-gates"
     ]
   },
   "capabilities": [

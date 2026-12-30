@@ -85,14 +85,14 @@ export async function run({ test }) {
         assert.equal(item.title, entry.title)
         assert.equal(typeof item.value, 'string', `${entry.key}: значение строкой`)
         assert.ok(Array.isArray(item.allowed), `${entry.key}: варианты списком`)
-        assert.ok(['spec', 'common', 'default'].includes(item.scope), `${entry.key}: область ${item.scope}`)
+        assert.ok(['spec', 'default'].includes(item.scope), `${entry.key}: область ${item.scope}`)
       }
       const byKey = Object.fromEntries(payload.settings.map((row) => [row.key, row]))
-      // Приоритет: своё значение спеки сильнее общего конфига и дефолта.
+      // Своё значение сессии сильнее умолчания плагина.
       assert.deepEqual([byKey.review.value, byKey.review.scope], ['blocking', 'spec'])
-      // Общее значение — из `.dspec/config.json`; остальное — дефолт плагина.
-      assert.deepEqual([byKey.opinions.value, byKey.opinions.scope], ['auto', 'common'])
-      assert.deepEqual([byKey.batching.value, byKey.batching.scope], ['all', 'common'])
+      // `.dspec/config.json` больше не отдельный слой попапа: остальное — умолчания плагина.
+      assert.deepEqual([byKey.opinions.value, byKey.opinions.scope], ['off', 'default'])
+      assert.deepEqual([byKey.batching.value, byKey.batching.scope], ['slice', 'default'])
       assert.deepEqual([byKey.evidence.value, byKey.evidence.scope], ['required', 'default'])
       // Перечислимые ключи несут варианты, числовые — поле с шагом.
       assert.ok(byKey.evidence.allowed.includes('off'))
@@ -110,7 +110,7 @@ export async function run({ test }) {
       assert.equal(idle.spec, '')
       assert.equal(idle.settings.length, SETTINGS_SPEC.length)
       assert.equal(idle.settings.some((row) => row.scope === 'spec'), false, 'без спеки своих значений нет')
-      assert.equal(idle.settings.find((row) => row.key === 'opinions').value, 'auto')
+      assert.equal(idle.settings.find((row) => row.key === 'opinions').value, 'off')
     } finally {
       await rm(workspace, { recursive: true, force: true })
     }
@@ -138,6 +138,15 @@ export async function run({ test }) {
       evidence: 'checks',
       review: 'checks',
       reviewMinSlices: 'checks',
+      depth: 'checks',
+      reviewRisk: 'checks',
+      artifactMaxLines: 'checks',
+      executionPlanMaxBytes: 'checks',
+      budgetTokensPerFeature: 'checks',
+      budgetTokensPerSpec: 'checks',
+      reasoningPlan: 'checks',
+      reasoningBuild: 'checks',
+      reasoningReview: 'checks',
       opinions: 'discuss',
       roles: 'discuss',
       projectMaxLines: 'project',
@@ -147,7 +156,11 @@ export async function run({ test }) {
     const order = SETTINGS_SPEC.map((entry) => entry.key)
     assert.deepEqual(order.slice(0, 5), ['batching', 'slicesPerRun', 'maxSubagentsPerRun', 'regressionSlice', 'orchestrator.reasoningEffort'])
     assert.deepEqual(order.slice(5, 9), ['verbosity', 'evidence', 'review', 'reviewMinSlices'])
-    assert.deepEqual(order.slice(9), ['opinions', 'roles', 'projectMaxLines', 'projectMaxBytes'])
+    assert.deepEqual(order.slice(9, 18), [
+      'depth', 'reviewRisk', 'artifactMaxLines', 'executionPlanMaxBytes',
+      'budgetTokensPerFeature', 'budgetTokensPerSpec', 'reasoningPlan', 'reasoningBuild', 'reasoningReview',
+    ])
+    assert.deepEqual(order.slice(18), ['opinions', 'roles', 'projectMaxLines', 'projectMaxBytes'])
 
     const rows = readEffectiveSettings({
       defaults: {},
@@ -186,8 +199,7 @@ export async function run({ test }) {
       await writeFile(path.join(specDir, 'functional-spec.md'), '# Спека\n- **Topic:** Демо\n- **Status:** Draft\n', 'utf8')
       await writeFile(path.join(workspace, '.dspec', 'sessions', 'abc.json'),
         JSON.stringify({ spec: '025-demo', session: { id: 'abc', name: 'сессия' } }), 'utf8')
-      await writeSpecState(specDir, { stage: 'draft', settings: { review: 'blocking' } })
-      await writeFile(path.join(workspace, '.dspec', 'config.json'), JSON.stringify({ opinions: 'auto' }), 'utf8')
+      await writeSpecState(specDir, { stage: 'draft', settings: { review: 'blocking', opinions: 'auto' } })
 
       const { payload } = await hostOf(workspace).request('/dspec/api?sessionId=abc')
       const byKey = Object.fromEntries(payload.settings.map((row) => [row.key, row]))
@@ -200,7 +212,7 @@ export async function run({ test }) {
         assert.equal(row.storage, row.scope, `${row.key}: storage совпадает со scope`)
       }
       assert.deepEqual([byKey.review.group, byKey.review.storage], ['checks', 'spec'])
-      assert.deepEqual([byKey.opinions.group, byKey.opinions.storage], ['discuss', 'common'])
+      assert.deepEqual([byKey.opinions.group, byKey.opinions.storage], ['discuss', 'spec'])
       assert.deepEqual(byKey.review.allowed, ['off', 'advisory', 'blocking'])
       // Диапазон числовой настройки — в снимке: «от min до max, шаг step».
       assert.deepEqual(byKey.projectMaxLines.range, { min: 1, max: 999, step: 1 })
@@ -231,10 +243,11 @@ export async function run({ test }) {
     assert.match(stepper, /t\('settings\.increase'\)/)
     assert.match(stepper, /base \+ delta \* item\.step/)
     assert.match(stepper, /event\.key !== 'Enter'/)
-    // «Сохранить глобально» пишет в `.dspec/config.json` командой.
+    // Своё значение сессии сбрасывается к умолчанию плагина; «глобальной» кнопки нет.
     const card = client.slice(client.indexOf('function SettingCard'), client.indexOf('function SettingsPage'))
-    assert.match(card, /run\(item\.commonLine\(item\.value\)\)/)
-    assert.match(card, /t\('settings\.makeCommon'\)/)
+    assert.match(card, /run\(item\.resetLine\)/)
+    assert.match(card, /t\('settings\.remove'\)/)
+    assert.equal(/commonLine|settings\.makeCommon/.test(card), false)
     // Вторая строка: область действия и вторичные действия.
     assert.match(card, /styles\.cardFoot/)
     assert.match(card, /item\.scopeLabel/)
@@ -290,10 +303,10 @@ export async function run({ test }) {
     const item = model.settings.items[0]
     assert.equal(item.tip.purpose, 'off — не запускать, advisory — записать вердикт.')
     assert.deepEqual([...item.tip.values.map((row) => row.value)], ['off', 'advisory', 'blocking'])
-    assert.match(item.tip.storage, /^Хранится: Персональное$/)
+    assert.match(item.tip.storage, /^Хранится: В сессии$/)
     assert.equal(item.group, 'Проверки и приёмка')
     assert.equal(item.control, 'select')
-    assert.equal(item.storageLabel, 'Персональное')
+    assert.equal(item.storageLabel, 'В сессии')
     // Группы формы идут в порядке первого ключа (AC-007).
     assert.deepEqual([...model.settings.groups].map((group) => group.label), ['Проверки и приёмка'])
     // «Убрать своё значение» есть только у своего значения (AC-009).

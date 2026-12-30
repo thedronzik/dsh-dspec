@@ -154,7 +154,7 @@ export async function run({ test }) {
     const fromHost = panel.popoverModel(panel.normalizePayload({ spec: '027', settings: readEffectiveSettings({}) }), tRu).settings.items
     const fromSpec = panel.popoverModel(panel.normalizePayload({ spec: '027', settings: SETTINGS_SPEC.map((e) => ({ key: e.key, title: e.title, value: '', allowed: Array.isArray(e.rule) ? e.rule : [] })) }), tRu).settings.items
     for (const items of [fromHost, fromSpec]) {
-      assert.equal(items.length, 13)
+      assert.equal(items.length, SETTINGS_SPEC.length)
       for (const item of items) assert.equal(startsUpper(wordsOf(item.label)[0]), true, `${item.key}: item.label «${item.label}» без заглавной`)
     }
     // Примеры из AC-029: все ключевые подписи — с заглавной первой буквы.

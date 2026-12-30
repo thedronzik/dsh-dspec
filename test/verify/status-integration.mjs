@@ -15,6 +15,7 @@ import { apply } from '../../lib/index.js'
 import { createStatusService } from '../../lib/status-service.js'
 import { writeSpecState, writeState } from '../../lib/state.js'
 import { artifactsHash } from '../../lib/approval.js'
+import { CONTRACT_VERSION } from '../../lib/status-contract.js'
 
 const SPECS_DIR = 'context/spec'
 const REPORT_PASS = '# Verification Report\n\n| FR | AC | Проверка | Доказательство | Статус |\n|---|---|---|---|---|\n| FR-001 | AC-001 | тест | `node test` → OK | PASS |\n'
@@ -284,7 +285,7 @@ export async function run({ test, tmp }) {
       commands: { register: () => {} },
       provide: (name, service) => { provided[name] = service },
     }, {})
-    assert.equal(provided.dspecStatus.contractVersion, 1)
+    assert.equal(provided.dspecStatus.contractVersion, CONTRACT_VERSION)
     assert.ok(provided.dspecStatus.capabilities.includes('structured-blockers'))
     assert.equal(typeof provided.dspecStatus.list, 'function')
     assert.equal(typeof provided.dspecStatus.get, 'function')

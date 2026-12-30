@@ -17,11 +17,14 @@ const status = ctx.get('dspecStatus') // или ctx.dspecStatus
 
 ### Метаданные
 
-- `contractVersion` — целое число `>= 1`, сейчас `1`.
+- `contractVersion` — целое число `>= 1`, сейчас `2` (ломающее изменение:
+  штатные гейты больше не вопросы/блокеры, добавлены `gates.g1`/`gates.g2`).
 - `capabilities` — массив строк; обязательные значения:
   - `structured-blockers` — блокировки и предупреждения структурированы;
   - `structured-questions` — открытые вопросы к человеку структурированы;
   - `report-freshness` — свежесть отчёта выражена явно.
+  - `structured-gates` — штатные гейты Γ1/Γ2 выражены полями `gates.g1` и
+    `gates.g2`, а не элементами `openQuestions`/`blockers`.
 
 Те же `contractVersion` и `capabilities` есть у каждого снимка и у результата
 `list`/`get`.
@@ -40,14 +43,14 @@ const status = ctx.get('dspecStatus') // или ctx.dspecStatus
 
 ```text
 StatusListResult {
-  contractVersion: 1
+  contractVersion: 2
   capabilities: string[]
   items: SpecStatusSnapshot[]   // числовой id, затем dir
   diagnostics: Issue[]
 }
 
 StatusGetResult {
-  contractVersion: 1
+  contractVersion: 2
   capabilities: string[]
   snapshot: SpecStatusSnapshot | null
   diagnostics: Issue[]
@@ -58,8 +61,8 @@ StatusGetResult {
 
 ```text
 SpecStatusSnapshot {
-  contractVersion: 1
-  capabilities: ['structured-blockers', 'structured-questions', 'report-freshness']
+  contractVersion: 2
+  capabilities: ['structured-blockers', 'structured-questions', 'report-freshness', 'structured-gates']
   id: string
   dir: string                 // путь каталога спеки относительно workspace, через '/'
   slug: string
@@ -74,7 +77,18 @@ SpecStatusSnapshot {
     gate2: 'ready' | 'pending' | 'unknown'
     reportFresh: boolean
     reportStaleReason: 'missing' | 'stale' | 'unreadable' | null
+    g1: {
+      ready: boolean
+      blockers: Issue[]       // причины, мешающие пройти Γ1
+    }
+    g2: {
+      ready: boolean
+      reportFresh: boolean
+      allPass: boolean        // свежий отчёт, проверки ok, нет FAIL/NOT TESTED
+      blockers: Issue[]       // причины, мешающие пройти Γ2
+    }
   }
+  accepted: boolean           // true только на стадии done
   report: {
     path: string | null
     exists: boolean
@@ -139,11 +153,27 @@ Issue {
 - Маркер `[NEEDS CLARIFICATION: …]` в `functional-spec.md` даёт вопрос с
   `source: 'needs-clarification'`, `blocking: true`, `state: 'open'`, артефактом,
   строкой и блокирующей причиной `open-question` с `questionId`.
-- Гейт, ждущий человека: `gate:gate1` на `ready`/`working` и `gate:gate2` на
-  `review`, когда Г2 готов; соответствующий блокер `gate-pending` ссылается на
-  `questionId`. Закрытый вопрос в `openQuestions` не попадает (или имеет
-  `state: 'resolved'`). `interactive` зарезервирован для уже сохранённых записей;
-  сервис не задаёт вопросов сам и не открывает диалогов.
+- Штатные гейты Γ1/Γ2 не являются вопросами и блокерами: `gate:gate1`,
+  `gate:gate2` и `gate-pending` больше не выдаются (значения `gate` в
+  `Question.source` и `gate-pending` в словаре кодов оставлены для
+  совместимости со старыми записями). `openQuestions` содержит только
+  настоящие вопросы (`needs-clarification` и сохранённые `interactive`);
+  `interactive` зарезервирован для уже сохранённых записей, сервис не задаёт
+  вопросов сам и не открывает диалогов.
+
+### Структурированные гейты
+
+- `gates.g1.ready`: `true` на `working`/`review`/`done` (гейт уже пройден) и на
+  `ready`, когда нет реальных вопросов и блокеров категорий
+  `question|plan|check|state`. На `draft`/`unknown` — `false`, `blockers: []`.
+- `gates.g2.allPass = reportFresh && checks.reportOk && checks.coverageOk` и в
+  свежем отчёте нет `FAIL`/`NOT TESTED`. `gates.g2.ready`: на `review` — только
+  при `allPass` и отсутствии блокирующих причин; на `done` — `true`,
+  `blockers: []`; на остальных стадиях — `false`, `blockers: []`.
+- `gates.g2.blockers` на `review` содержит причины `report-missing`,
+  `report-stale`, `report-unreadable`, `report-fail`, `report-not-tested`,
+  `check-report`, `check-coverage`, `approval-stale`, `open-question` и др.
+  `gates.g1.blockers` на `ready` — блокеры плана/проверок/вопросов.
 
 ### Стадии, гейты, следующее
 
@@ -163,12 +193,18 @@ Issue {
   `report-fail` и `report-not-tested` с `ac`, `category: 'report'`,
   `severity: 'error'`, `blocking: true`; `gate2` становится `pending`.
 - На `review` с открытыми AC следующий шаг — `fix` и `/dspec <замечание>`.
-- Устаревшее одобрение на `working`/`review`/`done` — блокирующий `approval-stale`.
+- Устаревшее одобрение на `working`/`review` — блокирующий `approval-stale`.
+  На `done` одобрение не блокирует и не требует нового `build`: остаточные
+  замечания (`approval-stale`, `report-*`, `check-*`) переносятся в `warnings`
+  с `blocking: false`, а `accepted` равен `true`. Одобрение зависит от
+  `functional-spec.md`, `technical-considerations.md`, объёма `tasks.md` и
+  проверочного контракта `execution-plan.json`; отметки прогресса задач,
+  `verification-report.md` и журналы проверок в отпечаток не входят.
 
 ### Коды причин
 
 Блокировки (`blockers`, `blocking: true`):
-`open-question`, `gate-pending`, `gate-unavailable`, `plan-missing`,
+`open-question`, `gate-pending` (зарезервирован, не выдаётся), `gate-unavailable` (зарезервирован), `plan-missing`,
 `check-spec`, `check-tasks`, `check-report`, `check-coverage`, `report-missing`,
 `report-stale`, `report-unreadable`, `report-fail`, `report-not-tested`,
 `approval-stale`, `state-unknown`, `state-invalid`, `state-contradictory`,
@@ -177,6 +213,9 @@ Issue {
 Предупреждения (`warnings`, `blocking: false`):
 `project-missing`, `project-over`, `project-stale`, `project-behind`,
 `project-unreadable`, `legacy-done-mismatch`, `legacy-accepted-by-artifact`.
+На `done` в `warnings` также переносятся остаточные коды блокеров
+(`approval-stale`, `report-*`, `check-*`) — та же форма `Issue` с
+`blocking: false` и `severity: 'warning'`.
 
 Диагностика (`diagnostics`):
 `foreign-entry`, `state-invalid`, `state-unknown`, `state-contradictory`,

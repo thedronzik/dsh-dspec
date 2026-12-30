@@ -37,7 +37,8 @@ export async function run({ test }) {
     for (const locale of ['ru', 'en']) {
       const { t, byKey, source } = itemsOf(locale, {}, LAYERS)
       const numbers = Object.values(byKey).filter((item) => item.control === 'number')
-      assert.equal(numbers.length, 5, 'числовых ключей пять')
+      const expectedNumbers = SETTINGS_SPEC.filter((entry) => entry.rule === 'int0' || entry.rule === 'int1').length
+      assert.equal(numbers.length, expectedNumbers, 'все числовые ключи видны')
       for (const item of numbers) {
         // Диапазон — из снимка хоста (settingsItem); сам клиент `range` не пробрасывает в модель карточки.
         const range = source[item.key].range
@@ -93,7 +94,7 @@ export async function run({ test }) {
     }
     for (const locale of ['ru', 'en']) {
       const { byKey } = itemsOf(locale, {}, LAYERS)
-      assert.equal(Object.keys(byKey).length, 13)
+      assert.equal(Object.keys(byKey).length, SETTINGS_SPEC.length)
       for (const item of Object.values(byKey)) {
         assert.equal(upper.test(item.label), true, `${locale}/${item.key}: label «${item.label}» без заглавной`)
         // label берётся из заголовка как есть: это проверка источника, а не только отображения.
@@ -206,9 +207,9 @@ export async function run({ test }) {
     // В попапе нет списка спек и формы создания.
     assert.equal(pop.includes('styles.pickerRow'), false)
     assert.equal(pop.includes('dspec-new-spec'), false)
-    // «Сохранить глобально» и контролы: подсказки из модели.
+    // Сброс значения сессии и контролы: подсказки из модели.
     const card = slice('function SettingCard(', 'function SettingsPage(')
-    assert.match(card, /title: item\.tips\.saveCommon,/)
+    assert.match(card, /title: item\.tips\.reset,/)
     const controls = slice('function ToggleControl(', 'function SettingCard(')
     for (const marker of ['title: item.tips.toggle,', 'title: item.tips.option(option),', 'title: item.tips.decrease,', 'title: item.tips.increase,', 'title: item.tips.fieldNote,', 'title: item.tips.select,']) {
       assert.ok(controls.includes(marker), `нет ${marker}`)

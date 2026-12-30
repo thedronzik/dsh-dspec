@@ -55,19 +55,20 @@ export async function run({ test }) {
     // «ⓘ» внутри cardHead сразу после названия, до controlCell.
     assert.ok(card.indexOf('item.label') < card.indexOf('h(InfoTip'))
     assert.ok(card.indexOf('h(InfoTip') < card.indexOf('styles.controlCell'))
-    // cardFoot — только область действия и «Сохранить глобально» для не-common.
+    // cardFoot — область действия и сброс своего значения сессии к умолчанию.
     const foot = card.slice(card.indexOf('styles.cardFoot'))
     assert.match(foot, /h\('span', \{ style: styles\.scope, title: item\.hint \}, item\.scopeLabel\)/)
-    assert.match(foot, /item\.scope === 'common'\s*\?\s*null\s*:\s*h\('button'/)
+    assert.match(foot, /item\.resettable/)
     assert.equal(foot.split("h('button'").length - 1, 1)
     assert.match(card, /className: 'dspec-setting'/)
     // Область и вторичные действия — компактная строка внизу, приглушённым цветом.
     assert.equal(panel.styles.cardFoot.fontSize, '11px')
     assert.equal(panel.styles.cardFoot.gridColumn, '1 / -1')
     assert.equal(panel.styles.cardFoot.color, 'var(--dsw-alias-label-tertiary)')
-    // Действие на месте: «Сохранить глобально»; сброс — в выпадающем списке.
-    assert.match(card, /run\(item\.commonLine\(item\.value\)\)/)
-    assert.match(card, /t\('settings\.makeCommon'\)/)
+    // Сброс — у своего значения сессии; глобальной записи из попапа нет.
+    assert.match(card, /run\(item\.resetLine\)/)
+    assert.match(card, /t\('settings\.remove'\)/)
+    assert.equal(/commonLine|settings\.makeCommon/.test(card), false)
   })
 
   await test('027/Slice1/T-004/AC-004: у каждой группы лёгкий заголовок с числом настроек', () => {

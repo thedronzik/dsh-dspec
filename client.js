@@ -98,7 +98,7 @@ window.__ModuleLoader__.load({
       // Спека 025: настройки — отдельная страница за шестерёнкой в шапке (FR-001).
       'label.settings': 'Настройки',
       'settings.empty': 'Нет данных',
-      'settings.spec': 'Персональное',
+      'settings.spec': 'В сессии',
       'settings.common': 'Глобальное',
       'settings.default': 'По умолчанию',
       'settings.defaultOption': 'По умолчанию',
@@ -111,7 +111,7 @@ window.__ModuleLoader__.load({
       // Страницы попапа и карточки настроек (спека 025, FR-001…FR-004).
       'action.settings': 'Настройки',
       'settings.back': 'Назад',
-      'settings.remove': 'Убрать своё значение',
+      'settings.remove': 'Убрать значение сессии',
       'settings.makeCommon': 'Сохранить глобально',
       'settings.decrease': 'Уменьшить',
       'settings.increase': 'Увеличить',
@@ -119,10 +119,10 @@ window.__ModuleLoader__.load({
       'settings.soon': 'Сразу запишет значение через /dspec settings',
       'tip.discussOn': '/dspec discuss — Включить режим обсуждения активной спеки',
       'tip.discussOff': '/dspec discuss off — Выключить режим обсуждения активной спеки',
-      'settings.tip.spec': 'Записать значение {value} в настройки этой спеки',
+      'settings.tip.spec': 'Записать значение {value} в настройки сессии',
       'settings.tip.global': 'Записать значение {value} для всех спек',
       'settings.tip.step': 'Шаг ±: следующее значение {value}, затем запись',
-      'settings.tip.reset': 'Убрать значение спеки и вернуться к общему или умолчанию',
+      'settings.tip.reset': 'Убрать значение сессии и вернуться к умолчанию',
       'settings.tip.common': 'Сохранить это значение для всех спек в общем конфиге',
       'settings.tip.already': 'Записать это значение в общий конфиг',
       'settings.tip.roles': 'Список ролей: id через запятую или auto — выбор модели',
@@ -138,7 +138,115 @@ window.__ModuleLoader__.load({
       'settings.group.checks': 'Проверки и приёмка',
       'settings.group.discuss': 'Обсуждение',
       'settings.group.project': 'PROJECT.md',
-      'settings.noSpec': 'Нет активной спеки: значение сохранится общим',
+      'settings.noSpec': 'Нет активной спеки: настройки сессии недоступны',
+      // Нативная панель настроек плагина в DSH: это сами умолчания плагина.
+      'ps.summary': 'Настройки dspec по умолчанию',
+      'ps.loading': 'Чтение настроек…',
+      'ps.unavailable': 'Настройки dspec сейчас недоступны.',
+      'ps.readOnly': 'Профиль доступен только для чтения: значения показаны, но не изменяются.',
+      'ps.saved': 'Сохранено',
+      'ps.saving': 'Сохранение…',
+      'ps.rejected': 'Хост отклонил значение: проверьте допустимые варианты и диапазон.',
+      'ps.saveError': 'Не удалось сохранить: {error}',
+      'ps.invalidNumber': 'Нужно целое число не меньше {min}.',
+      'ps.batching.title': 'Батчинг',
+      'ps.batching.purpose': 'Как запуск build группирует открытые слайсы между субагентами: скорость против изоляции слоёв.',
+      'ps.batching.value.slice': 'На каждый слайс свой субагент: слои изолированы и проверяются по одному, но запусков и расходов больше.',
+      'ps.batching.value.all': 'Все открытые слайсы одним запуском: дешевле и быстрее, но контекста больше; до трёх слайсов всё равно all.',
+      'ps.slicesPerRun.title': 'Слайсов за запуск',
+      'ps.slicesPerRun.purpose': 'Сколько слайсов build берёт в один запуск: меньше — дешевле и предсказуемее каждый запуск, больше — быстрее вся спека.',
+      'ps.slicesPerRun.value.0': 'Ограничения нет: за запуск берутся все открытые слайсы (быстро, но дорого за раз).',
+      'ps.slicesPerRun.value.1+': 'За один запуск выполняется не больше указанного числа слайсов, остальные — следующими запусками; больше слайсов — дольше и дороже отдельный запуск.',
+      'ps.maxSubagentsPerRun.title': 'Субагентов за запуск',
+      'ps.maxSubagentsPerRun.purpose': 'Потолок субагентов, работающих одновременно в одном запуске build: больше — быстрее, но выше нагрузка и расход; меньше — дешевле, но дольше.',
+      'ps.maxSubagentsPerRun.value.0': 'Без явного ограничения: субагентов столько, сколько нужно слайсам (самый быстрый и самый дорогой вариант).',
+      'ps.maxSubagentsPerRun.value.1': 'Ровно один субагент за раз: слайсы идут строго по очереди, предсказуемо и дешевле, но медленнее.',
+      'ps.maxSubagentsPerRun.value.2': 'Авто по тяжёлым слайсам — 2 тяжёлых слайса дают 1 субагента, 4 и больше — 2: баланс скорости и расхода.',
+      'ps.maxSubagentsPerRun.value.3+': 'Фиксированный потолок: не больше указанного числа субагентов одновременно; выше число — быстрее и дороже.',
+      'ps.regressionSlice.title': 'Регресс',
+      'ps.regressionSlice.purpose': 'Прогонять ли на verify проверки ранее закрытых AC (регресс): надёжнее, но проверка дольше.',
+      'ps.regressionSlice.value.true': 'На verify заново проверяются ранее закрытые AC вместе с новыми: ловит поломки старого поведения, но занимает больше времени и токенов.',
+      'ps.regressionSlice.value.false': 'На verify проверяются только новые AC: быстрее и дешевле, но регресс в уже закрытых требованиях не всплывёт.',
+      'ps.orchestrator.reasoningEffort.title': 'Effort оркестратора',
+      'ps.orchestrator.reasoningEffort.purpose': 'Сколько оркестратор рассуждает перед решениями о запусках и стадиях: качество плана против скорости и расхода.',
+      'ps.orchestrator.reasoningEffort.value.high': 'Полный уровень рассуждений: лучше видит связи между слайсами и последствия, но отвечает медленнее и дороже.',
+      'ps.orchestrator.reasoningEffort.value.low': 'Краткие рассуждения: дешевле и быстрее, но возможны более простые решения в спорных местах.',
+      'ps.orchestrator.reasoningEffort.value.off': 'Без рассуждений: самый дешёвый и быстрый режим, решения принимаются сразу и проще ошибиться.',
+      'ps.verbosity.title': 'Подробность ответа',
+      'ps.verbosity.purpose': 'Насколько подробен финальный ответ этапов: краткость экономит чтение, но не отменяет доказательства.',
+      'ps.verbosity.value.full': 'Полный ответ: все подробности и доказательства на месте, привычный режим по умолчанию.',
+      'ps.verbosity.value.brief': 'Сжатый ответ без повторов; блокировки, вопросы, провалы и доказательства не скрываются.',
+      'ps.verbosity.value.minimal': 'Только итог, блокировки, вопросы и провалы; проверки, артефакты и гейты не сокращаются.',
+      'ps.evidence.title': 'Доказательства',
+      'ps.evidence.purpose': 'Обязателен ли вывод команды или файла как доказательство статуса PASS в отчёте проверки.',
+      'ps.evidence.value.required': 'Статус PASS без вывода команды или файла запрещён: отчёт надёжнее, но каждая проверка должна оставить след.',
+      'ps.evidence.value.off': 'Статус PASS можно ставить без доказательства: быстрее и дешевле, но отчёт не подтверждён и ему труднее доверять.',
+      'ps.review.title': 'Слепое ревью',
+      'ps.review.purpose': 'Когда на verify запускать слепое ревью изменений: без него быстрее, с ним выше уверенность в результате.',
+      'ps.review.value.off': 'Ревью не запускается: быстрее и дешевле, но вторую пару глаз изменений никто не видит.',
+      'ps.review.value.advisory': 'Ревью запускается, вердикт пишется в отчёт, но при FAIL работы не останавливаются: дополнительный сигнал без задержки.',
+      'ps.review.value.blocking': 'Ревью запускается, и при FAIL работы останавливаются до исправления: строже и надёжнее, но медленнее и дороже.',
+      'ps.reviewMinSlices.title': 'Порог ревью',
+      'ps.reviewMinSlices.purpose': 'Порог числа слайсов для слепого ревью: отсекает лишние прогоны в маленьких спеках.',
+      'ps.reviewMinSlices.value.0': 'Ревью на verify запускается всегда, сколько бы слайсов ни было (больше проверок, дороже).',
+      'ps.reviewMinSlices.value.1+': 'Ревью запускается, только если в спеке не меньше указанного числа слайсов; меньше — ревью пропускается (дешевле, но без ревью в мелких спеках).',
+      'ps.depth.title': 'Глубина спеки',
+      'ps.depth.purpose': 'Насколько подробный план строить: компактный quick для небольших фич или полный full для крупных и рискованных.',
+      'ps.depth.value.auto': 'Движок сам выбирает quick для короткой постановки без риск-сигналов, иначе full.',
+      'ps.depth.value.quick': 'Компактный план: 3–5 AC, 1–2 слайса, 2–4 задачи; общий контракт — в PROJECT.md.',
+      'ps.depth.value.full': 'Полный объём по требованиям без сокращения AC.',
+      'ps.reviewRisk.title': 'Ревью по риску',
+      'ps.reviewRisk.purpose': 'Запускать ли субагента-ревьюера для каждой фичи или только там, где есть риск (хранение, деньги, доступы, секреты).',
+      'ps.reviewRisk.value.auto': 'Ревью только для рискованных изменений; для остальных в отчёт пишется причина пропуска.',
+      'ps.reviewRisk.value.always': 'Прежнее поведение: ревью по порогу слайсов reviewMinSlices.',
+      'ps.reviewRisk.value.never': 'Ревью не запускается никогда.',
+      'ps.artifactMaxLines.title': 'Бюджет артефактов: строк',
+      'ps.artifactMaxLines.purpose': 'Мягкий предел строк technical-considerations.md и tasks.md: превышение даёт предупреждение, а не блокировку.',
+      'ps.artifactMaxLines.value.1+': 'Не больше указанного числа строк; сверх предела — предупреждение без изменения стадии.',
+      'ps.executionPlanMaxBytes.title': 'Бюджет execution-plan.json: байт',
+      'ps.executionPlanMaxBytes.purpose': 'Мягкий предел размера execution-plan.json: превышение даёт предупреждение, а не блокировку.',
+      'ps.executionPlanMaxBytes.value.1+': 'Не больше указанного числа байт; сверх предела — предупреждение без изменения стадии.',
+      'ps.budgetTokensPerFeature.title': 'Бюджет токенов фичи',
+      'ps.budgetTokensPerFeature.purpose': 'Мягкий бюджет billed-токенов на фичу: превышение отмечается в usage-отчёте, но не отменяет работу.',
+      'ps.budgetTokensPerFeature.value.0': 'Бюджет выключен.',
+      'ps.budgetTokensPerFeature.value.1+': 'Предупреждение при превышении указанного числа billed-токенов на фичу.',
+      'ps.budgetTokensPerSpec.title': 'Бюджет токенов спеки',
+      'ps.budgetTokensPerSpec.purpose': 'Мягкий бюджет billed-токенов на спеку: превышение отмечается в usage-отчёте, но не отменяет работу.',
+      'ps.budgetTokensPerSpec.value.0': 'Бюджет выключен.',
+      'ps.budgetTokensPerSpec.value.1+': 'Предупреждение при превышении указанного числа billed-токенов на спеку.',
+      'ps.reasoningPlan.title': 'Reasoning: plan',
+      'ps.reasoningPlan.purpose': 'Рекомендуемый уровень рассуждений на этапе планирования и для ролей обсуждения.',
+      'ps.reasoningPlan.value.high': 'Максимальный уровень.',
+      'ps.reasoningPlan.value.medium': 'Средний уровень — баланс качества и расхода.',
+      'ps.reasoningPlan.value.low': 'Краткие рассуждения.',
+      'ps.reasoningPlan.value.off': 'Без рассуждений.',
+      'ps.reasoningBuild.title': 'Reasoning: build',
+      'ps.reasoningBuild.purpose': 'Рекомендуемый уровень рассуждений на этапе реализации и проверки.',
+      'ps.reasoningBuild.value.high': 'Максимальный уровень.',
+      'ps.reasoningBuild.value.medium': 'Средний уровень.',
+      'ps.reasoningBuild.value.low': 'Краткие рассуждения.',
+      'ps.reasoningBuild.value.off': 'Без рассуждений.',
+      'ps.reasoningReview.title': 'Reasoning: review',
+      'ps.reasoningReview.purpose': 'Рекомендуемый уровень рассуждений субагента-ревьюера.',
+      'ps.reasoningReview.value.high': 'Максимальный уровень.',
+      'ps.reasoningReview.value.medium': 'Средний уровень.',
+      'ps.reasoningReview.value.low': 'Краткие рассуждения.',
+      'ps.reasoningReview.value.off': 'Без рассуждений.',
+      'ps.opinions.title': 'Обсуждение',
+      'ps.opinions.purpose': 'Когда на этапе plan подключать мнения специалистов-ролей (включая роли обсуждения): помогает увидеть риски и альтернативы, но добавляет прогонов.',
+      'ps.opinions.value.off': 'Мнения не подключаются: plan дешевле и быстрее, но взгляд ролей не учитывается.',
+      'ps.opinions.value.on': 'Мнения подключаются на каждом plan: больше материалов, но каждый этап дольше и дороже.',
+      'ps.opinions.value.auto': 'Мнения подключаются, только когда в спеке есть открытые вопросы или в ней ещё нет FR: баланс пользы и расхода.',
+      'ps.roles.title': 'Роли обсуждения',
+      'ps.roles.purpose': 'Какие роли специалистов участвуют в обсуждении спеки на plan: свой набор замещает выбор модели.',
+      'ps.roles.value.auto': 'Модель сама выбирает 2–4 роли под тему спеки: подходит по умолчанию, без ручной настройки.',
+      'ps.roles.value.id': 'Список id через запятую: analyst, techlead, tester, qa, devops, designer, frontend, backend, data, llm; неизвестный id команда отклонит.',
+      'ps.projectMaxLines.title': 'PROJECT.md: строк',
+      'ps.projectMaxLines.purpose': 'Предел числа строк в карте проекта PROJECT.md: чем выше, тем подробнее карта, но тем больше контекста она занимает.',
+      'ps.projectMaxLines.value.1+': 'Не больше указанного числа строк; сверх предела — предупреждение и предложение обновить карту.',
+      'ps.projectMaxBytes.title': 'PROJECT.md: байт',
+      'ps.projectMaxBytes.purpose': 'Предел размера карты проекта PROJECT.md в байтах: защищает контекст от раздутой карты.',
+      'ps.projectMaxBytes.value.1+': 'Не больше указанного числа байтов; сверх предела — предупреждение и предложение обновить карту.',
       'picker.title': 'Выбор спеки',
       'input.title': 'Новая спека',
       'command.plan.label': 'План',
@@ -231,7 +339,7 @@ window.__ModuleLoader__.load({
       'discuss.roles': 'Roles',
       'label.settings': 'Settings',
       'settings.empty': 'No data',
-      'settings.spec': 'Personal',
+      'settings.spec': 'Session',
       'settings.common': 'Global',
       'settings.default': 'Default',
       'settings.defaultOption': 'Default',
@@ -244,17 +352,17 @@ window.__ModuleLoader__.load({
       // Страницы попапа и карточки настроек (спека 025, FR-001…FR-004).
       'action.settings': 'Settings',
       'settings.back': 'Back',
-      'settings.remove': 'Drop the spec value',
+      'settings.remove': 'Drop the session value',
       'settings.makeCommon': 'Save globally',
       'settings.decrease': 'Decrease',
       'settings.increase': 'Increase',
       'settings.soon': 'Applies the value via /dspec settings',
       'tip.discussOn': '/dspec discuss — Turn on discussion mode for the active spec',
       'tip.discussOff': '/dspec discuss off — Turn off discussion mode for the active spec',
-      'settings.tip.spec': 'Write {value} to this spec settings',
+      'settings.tip.spec': 'Write {value} to this session settings',
       'settings.tip.global': 'Write {value} for all specs',
       'settings.tip.step': 'Step ±: next value {value}, then write;',
-      'settings.tip.reset': 'Drop the spec value and fall back to the global value or default',
+      'settings.tip.reset': 'Drop the session value and fall back to the default',
       'settings.tip.common': 'Save this value for all specs in the common config',
       'settings.tip.already': 'Write this value to the common config',
       'settings.tip.roles': 'Role list: ids separated by commas, or auto to let the model pick',
@@ -270,7 +378,115 @@ window.__ModuleLoader__.load({
       'settings.group.checks': 'Checks and acceptance',
       'settings.group.discuss': 'Discussion',
       'settings.group.project': 'PROJECT.md',
-      'settings.noSpec': 'No active spec: the value is saved as common',
+      'settings.noSpec': 'No active spec: session settings are unavailable',
+      // Native plugin settings page in DSH: these are the plugin defaults.
+      'ps.summary': 'dspec settings by default',
+      'ps.loading': 'Reading settings…',
+      'ps.unavailable': 'dspec settings are unavailable right now.',
+      'ps.readOnly': 'The profile is read-only: values are shown but cannot be changed.',
+      'ps.saved': 'Saved',
+      'ps.saving': 'Saving…',
+      'ps.rejected': 'The host rejected the value: check the allowed options and range.',
+      'ps.saveError': 'Could not save: {error}',
+      'ps.invalidNumber': 'Enter an integer of at least {min}.',
+      'ps.batching.title': 'Batching',
+      'ps.batching.purpose': 'How a build run groups open slices across subagents: speed against layer isolation.',
+      'ps.batching.value.slice': 'Each slice gets its own subagent: layers are isolated and checked one by one, but there are more runs and more cost.',
+      'ps.batching.value.all': 'All open slices in one run: cheaper and faster, but more context; up to three slices always use all.',
+      'ps.slicesPerRun.title': 'Slices per run',
+      'ps.slicesPerRun.purpose': 'How many slices build takes in one run: fewer — cheaper and more predictable per run, more — the whole spec finishes faster.',
+      'ps.slicesPerRun.value.0': 'No limit: one run takes all open slices (fast, but expensive at once).',
+      'ps.slicesPerRun.value.1+': 'One run executes no more than the given number of slices, the rest go in later runs; more slices — longer and more expensive per run.',
+      'ps.maxSubagentsPerRun.title': 'Subagents per run',
+      'ps.maxSubagentsPerRun.purpose': 'Cap on subagents working at the same time in one build run: more — faster, but higher load and cost; fewer — cheaper, but slower.',
+      'ps.maxSubagentsPerRun.value.0': 'No explicit limit: as many subagents as slices need (the fastest and most expensive option).',
+      'ps.maxSubagentsPerRun.value.1': 'Exactly one subagent at a time: slices run strictly in order, predictably and cheaper, but slower.',
+      'ps.maxSubagentsPerRun.value.2': 'Automatic by heavy slices — 2 heavy slices give 1 subagent, 4 or more give 2: a balance of speed and cost.',
+      'ps.maxSubagentsPerRun.value.3+': 'Fixed cap: no more than the given number of subagents at once; a higher number — faster and more expensive.',
+      'ps.regressionSlice.title': 'Regression',
+      'ps.regressionSlice.purpose': 'Whether verify also checks previously closed AC (regression): more reliable, but the check takes longer.',
+      'ps.regressionSlice.value.true': 'Verify rechecks previously closed AC together with new ones: catches breakage in old behavior, but uses more time and tokens.',
+      'ps.regressionSlice.value.false': 'Verify checks only new AC: faster and cheaper, but regression in closed requirements will not surface.',
+      'ps.orchestrator.reasoningEffort.title': 'Orchestrator effort',
+      'ps.orchestrator.reasoningEffort.purpose': 'How much the orchestrator reasons before decisions about runs and stages: plan quality against speed and cost.',
+      'ps.orchestrator.reasoningEffort.value.high': 'Full reasoning level: sees links between slices and consequences better, but answers slower and costs more.',
+      'ps.orchestrator.reasoningEffort.value.low': 'Brief reasoning: cheaper and faster, but simpler decisions are possible in disputed places.',
+      'ps.orchestrator.reasoningEffort.value.off': 'No reasoning: the cheapest and fastest mode, decisions are made at once and mistakes are easier.',
+      'ps.verbosity.title': 'Response verbosity',
+      'ps.verbosity.purpose': 'How detailed the final stage response is: brevity saves reading, but does not cancel evidence.',
+      'ps.verbosity.value.full': 'Full response: all details and evidence are in place, the usual default mode.',
+      'ps.verbosity.value.brief': 'Concise response without repetition; blockers, questions, failures and evidence are not hidden.',
+      'ps.verbosity.value.minimal': 'Only the summary, blockers, questions and failures; checks, artifacts and gates are not shortened.',
+      'ps.evidence.title': 'Evidence',
+      'ps.evidence.purpose': 'Whether command or file output is required as evidence for PASS in the verification report.',
+      'ps.evidence.value.required': 'PASS without command or file output is forbidden: the report is more reliable, but every check must leave a trace.',
+      'ps.evidence.value.off': 'PASS may be set without evidence: faster and cheaper, but the report is unconfirmed and harder to trust.',
+      'ps.review.title': 'Blind review',
+      'ps.review.purpose': 'When verify runs blind review of changes: without it faster, with it more confidence in the result.',
+      'ps.review.value.off': 'Review does not run: faster and cheaper, but nobody sees the changes with a second pair of eyes.',
+      'ps.review.value.advisory': 'Review runs and the verdict is written to the report, but work does not stop on FAIL: an extra signal without delay.',
+      'ps.review.value.blocking': 'Review runs and work stops on FAIL until fixed: stricter and more reliable, but slower and more expensive.',
+      'ps.reviewMinSlices.title': 'Review threshold',
+      'ps.reviewMinSlices.purpose': 'Slice count threshold for blind review: cuts extra runs in small specs.',
+      'ps.reviewMinSlices.value.0': 'Review runs on verify always, however many slices there are (more checks, more expensive).',
+      'ps.reviewMinSlices.value.1+': 'Review runs only when the spec has at least the given number of slices; fewer — review is skipped (cheaper, but no review in small specs).',
+      'ps.depth.title': 'Spec depth',
+      'ps.depth.purpose': 'How detailed the plan should be: compact quick for small features or full for large and risky ones.',
+      'ps.depth.value.auto': 'The engine picks quick for a short request without risk signals, otherwise full.',
+      'ps.depth.value.quick': 'Compact plan: 3–5 AC, 1–2 slices, 2–4 tasks; shared contract goes to PROJECT.md.',
+      'ps.depth.value.full': 'Full scope by requirements without cutting AC.',
+      'ps.reviewRisk.title': 'Risk-based review',
+      'ps.reviewRisk.purpose': 'Whether to run a reviewer subagent for every feature or only where risk exists (storage, money, access, secrets).',
+      'ps.reviewRisk.value.auto': 'Review only risky changes; for others the skip reason is written to the report.',
+      'ps.reviewRisk.value.always': 'Legacy behavior: review by the reviewMinSlices slice threshold.',
+      'ps.reviewRisk.value.never': 'Review never runs.',
+      'ps.artifactMaxLines.title': 'Artifact budget: lines',
+      'ps.artifactMaxLines.purpose': 'Soft line limit for technical-considerations.md and tasks.md: exceeding it gives a warning, not a block.',
+      'ps.artifactMaxLines.value.1+': 'No more than the given number of lines; above the limit — a warning without changing the stage.',
+      'ps.executionPlanMaxBytes.title': 'Execution-plan.json budget: bytes',
+      'ps.executionPlanMaxBytes.purpose': 'Soft size limit for execution-plan.json: exceeding it gives a warning, not a block.',
+      'ps.executionPlanMaxBytes.value.1+': 'No more than the given number of bytes; above the limit — a warning without changing the stage.',
+      'ps.budgetTokensPerFeature.title': 'Feature token budget',
+      'ps.budgetTokensPerFeature.purpose': 'Soft billed-token budget per feature: exceeding it is marked in the usage report but does not cancel work.',
+      'ps.budgetTokensPerFeature.value.0': 'Budget is disabled.',
+      'ps.budgetTokensPerFeature.value.1+': 'Warn when billed tokens per feature exceed the given number.',
+      'ps.budgetTokensPerSpec.title': 'Spec token budget',
+      'ps.budgetTokensPerSpec.purpose': 'Soft billed-token budget per spec: exceeding it is marked in the usage report but does not cancel work.',
+      'ps.budgetTokensPerSpec.value.0': 'Budget is disabled.',
+      'ps.budgetTokensPerSpec.value.1+': 'Warn when billed tokens per spec exceed the given number.',
+      'ps.reasoningPlan.title': 'Reasoning: plan',
+      'ps.reasoningPlan.purpose': 'Recommended reasoning effort for the planning stage and discussion roles.',
+      'ps.reasoningPlan.value.high': 'Maximum effort.',
+      'ps.reasoningPlan.value.medium': 'Medium effort — a balance of quality and cost.',
+      'ps.reasoningPlan.value.low': 'Brief reasoning.',
+      'ps.reasoningPlan.value.off': 'No reasoning.',
+      'ps.reasoningBuild.title': 'Reasoning: build',
+      'ps.reasoningBuild.purpose': 'Recommended reasoning effort for implementation and verification.',
+      'ps.reasoningBuild.value.high': 'Maximum effort.',
+      'ps.reasoningBuild.value.medium': 'Medium effort.',
+      'ps.reasoningBuild.value.low': 'Brief reasoning.',
+      'ps.reasoningBuild.value.off': 'No reasoning.',
+      'ps.reasoningReview.title': 'Reasoning: review',
+      'ps.reasoningReview.purpose': 'Recommended reasoning effort for the reviewer subagent.',
+      'ps.reasoningReview.value.high': 'Maximum effort.',
+      'ps.reasoningReview.value.medium': 'Medium effort.',
+      'ps.reasoningReview.value.low': 'Brief reasoning.',
+      'ps.reasoningReview.value.off': 'No reasoning.',
+      'ps.opinions.title': 'Discussion',
+      'ps.opinions.purpose': 'When plan asks specialist role opinions (including discussion roles): helps see risks and alternatives, but adds runs.',
+      'ps.opinions.value.off': 'Opinions are not connected: plan is cheaper and faster, but the role view is not considered.',
+      'ps.opinions.value.on': 'Opinions are connected on every plan: more material, but each stage is longer and more expensive.',
+      'ps.opinions.value.auto': 'Opinions are connected only when the spec has open questions or no FR yet: a balance of value and cost.',
+      'ps.roles.title': 'Discussion roles',
+      'ps.roles.purpose': 'Which specialist roles take part in spec discussion on plan: a custom set replaces model selection.',
+      'ps.roles.value.auto': 'The model itself picks 2–4 roles for the spec topic: suitable by default, without manual setup.',
+      'ps.roles.value.id': 'Comma-separated ids: analyst, techlead, tester, qa, devops, designer, frontend, backend, data, llm; an unknown id is rejected by the command.',
+      'ps.projectMaxLines.title': 'PROJECT.md lines',
+      'ps.projectMaxLines.purpose': 'Line limit of the PROJECT.md project map: higher means a more detailed map, but more context it takes.',
+      'ps.projectMaxLines.value.1+': 'No more than the given number of lines; above the limit — a warning and a suggestion to refresh the map.',
+      'ps.projectMaxBytes.title': 'PROJECT.md bytes',
+      'ps.projectMaxBytes.purpose': 'Size limit of the PROJECT.md project map in bytes: protects context from an inflated map.',
+      'ps.projectMaxBytes.value.1+': 'No more than the given number of bytes; above the limit — a warning and a suggestion to refresh the map.',
       'picker.title': 'Choose a spec',
       'input.title': 'New spec',
       'command.plan.label': 'Plan',
@@ -602,6 +818,8 @@ window.__ModuleLoader__.load({
         project: t('settings.group.project'),
       }
       return data.settings.map((item) => {
+        // В модели только два состояния: умолчание плагина или своё значение сессии.
+        const scope = item.scope === 'spec' ? 'spec' : 'default'
         // Элемент управления по типу: тумблер, сегменты, поле с шагом, поле списка.
         const control = pickControl(item)
         const allowed = item.allowed
@@ -632,19 +850,16 @@ window.__ModuleLoader__.load({
             text: t('settings.rangeNote'),
           })
         }
-        const storageLabel = scopeText[item.storage] ?? scopeText.default
-        const inheritValue = item.scope === 'spec' ? (item.fallbackValue || item.value) : item.value
-        const inheritScope = item.scope === 'spec' ? item.fallbackScope : item.scope
-        const inheritLabel = inheritScope === 'common'
-          ? `${t('settings.common')} (${inheritValue})`
-          : `${t('settings.defaultOption')} (${inheritValue})`
+        const storageLabel = scopeText[scope] ?? scopeText.default
+        const inheritValue = scope === 'spec' ? (item.fallbackValue || item.value) : item.value
+        const inheritLabel = `${t('settings.defaultOption')} (${inheritValue})`
         // Запись значения — команда: та же валидация, что у `key=value`.
         const line = (value) => (hasSpec
           ? `/dspec settings spec ${item.key}=${value}`
           : `/dspec settings ${item.key}=${value}`)
-        // Пишущая линия: без спеки — в общий конфиг, с ней — по области значения.
-        const writeLine = (value) => (item.scope === 'common' || !hasSpec ? `/dspec settings ${item.key}=${value}` : line(value))
-        const scoped = hasSpec && item.scope === 'spec'
+        // Пишущая линия: без активной спеки — общий конфиг, с ней — значение сессии.
+        const writeLine = (value) => (hasSpec ? line(value) : `/dspec settings ${item.key}=${value}`)
+        const scoped = hasSpec && scope === 'spec'
         const numericBase = Number(item.value)
         // Тултип контролов (FR-014): полная команда записи и её назначение;
         // подсказка зависит от вида контрола — каждый называет только свою команду.
@@ -683,8 +898,8 @@ window.__ModuleLoader__.load({
           title: item.key,
           value: item.value,
           allowed,
-          scope: item.scope,
-          scopeLabel: scopeText[item.scope] ?? scopeText.default,
+          scope,
+          scopeLabel: scopeText[scope] ?? scopeText.default,
           // Группа формы (AC-007): «Прогон», «Проверки и приёмка», …
           group: groupText[item.group] ?? groupText.run,
           groupKey: groupText[item.group] === undefined ? 'run' : item.group,
@@ -712,7 +927,7 @@ window.__ModuleLoader__.load({
             reset: commandTip(`/dspec settings spec reset ${item.key}`, t('settings.tip.reset')),
           },
           // Сброс есть только у своего значения спеки (AC-008); общее — у всех.
-          resettable: hasSpec && item.scope === 'spec',
+          resettable: hasSpec && scope === 'spec',
           disabled: !hasSpec,
           hint: t('settings.hint'),
           // Типовая подсказка: назначение, затем список значений с пояснениями,
@@ -1000,6 +1215,334 @@ window.__ModuleLoader__.load({
       '.dspec-info:not(:disabled):hover{background:var(--dsw-alias-interactive-bg-hover)}',
       '.dspec-info:disabled{opacity:.5;cursor:not-allowed}',
     ].join('\n')
+
+    // --- Нативная панель настроек плагина DSH (Plugins → dspec → Configure) ---
+
+    /** Ключ строки плагина в слоте `plugins.row.config`: пакет#id строки патча. */
+    const PLUGIN_ROW_KEY = '@thedronzik/dsh-dspec#dspec'
+
+    /**
+     * Манифест страницы настроек: те же 13 ключей и порядок групп, что в
+     * `SETTINGS_SPEC`, но с локальными подписями и умолчаниями для формы DSH.
+     */
+    const PLUGIN_SETTINGS_GROUPS = [
+      {
+        id: 'run',
+        fields: [
+          { key: 'batching', kind: 'select', options: ['slice', 'all'], default: 'slice' },
+          { key: 'slicesPerRun', kind: 'number', min: 0, step: 1, default: 0, values: ['0', '1+'] },
+          { key: 'maxSubagentsPerRun', kind: 'number', min: 0, step: 1, default: 2, values: ['0', '1', '2', '3+'] },
+          { key: 'regressionSlice', kind: 'switch', default: false, values: ['true', 'false'] },
+          { key: 'orchestrator.reasoningEffort', path: ['orchestrator', 'reasoningEffort'], kind: 'select', options: ['high', 'low', 'off'], default: 'high' },
+          { key: 'verbosity', kind: 'select', options: ['full', 'brief', 'minimal'], default: 'full' },
+        ],
+      },
+      {
+        id: 'checks',
+        fields: [
+          { key: 'evidence', kind: 'select', options: ['required', 'off'], default: 'required' },
+          { key: 'review', kind: 'select', options: ['off', 'advisory', 'blocking'], default: 'advisory' },
+          { key: 'reviewMinSlices', kind: 'number', min: 0, step: 1, default: 5, values: ['0', '1+'] },
+          { key: 'depth', kind: 'select', options: ['auto', 'quick', 'full'], default: 'auto' },
+          { key: 'reviewRisk', kind: 'select', options: ['auto', 'always', 'never'], default: 'auto' },
+          { key: 'artifactMaxLines', kind: 'number', min: 1, step: 1, default: 200, values: ['1+'] },
+          { key: 'executionPlanMaxBytes', kind: 'number', min: 1, step: 1, default: 32768, values: ['1+'] },
+          { key: 'budgetTokensPerFeature', kind: 'number', min: 0, step: 1, default: 0, values: ['0', '1+'] },
+          { key: 'budgetTokensPerSpec', kind: 'number', min: 0, step: 1, default: 0, values: ['0', '1+'] },
+          { key: 'reasoningPlan', kind: 'select', options: ['high', 'medium', 'low', 'off'], default: 'medium' },
+          { key: 'reasoningBuild', kind: 'select', options: ['high', 'medium', 'low', 'off'], default: 'high' },
+          { key: 'reasoningReview', kind: 'select', options: ['high', 'medium', 'low', 'off'], default: 'low' },
+        ],
+      },
+      {
+        id: 'discuss',
+        fields: [
+          { key: 'opinions', kind: 'select', options: ['off', 'on', 'auto'], default: 'off' },
+          { key: 'roles', kind: 'text', default: 'auto', values: ['auto', 'id'] },
+        ],
+      },
+      {
+        id: 'project',
+        fields: [
+          { key: 'projectMaxLines', kind: 'number', min: 1, step: 1, default: 60, values: ['1+'] },
+          { key: 'projectMaxBytes', kind: 'number', min: 1, step: 1, default: 6144, values: ['1+'] },
+        ],
+      },
+    ]
+
+    /** Стили страницы настроек: только токены темы DSH. */
+    const pluginSettingsCss = [
+      '.dspec-ps{display:flex;flex-direction:column;gap:14px;min-width:0;color:var(--dsw-alias-label-primary);font:13px/20px var(--dsw-font-family, ui-sans-serif, system-ui, sans-serif)}',
+      '.dspec-ps-note{margin:0;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px;overflow-wrap:anywhere}',
+      '.dspec-ps-status{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}',
+      '.dspec-ps-error{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary)}',
+      '.dspec-ps-group{display:flex;flex-direction:column;min-width:0}',
+      '.dspec-ps-group-title{font-size:12px;font-weight:600;line-height:18px;color:var(--dsw-alias-label-secondary);padding:0 0 2px}',
+      '.dspec-ps-field{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:12px 0;min-width:0;flex-wrap:wrap}',
+      '.dspec-ps-field+.dspec-ps-field{border-top:.5px solid var(--dsw-alias-border-l2)}',
+      '.dspec-ps-text{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:4px}',
+      '.dspec-ps-title{font-size:13px;font-weight:600;line-height:20px;overflow-wrap:anywhere}',
+      '.dspec-ps-desc{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}',
+      '.dspec-ps-values{display:flex;flex-direction:column;gap:3px;margin:0;padding:0 0 0 16px;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}',
+      '.dspec-ps-value{font-weight:600;color:var(--dsw-alias-label-primary)}',
+      '.dspec-ps-side{flex:0 1 auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0;max-width:100%}',
+      '.dspec-ps-control{display:flex;align-items:center;justify-content:flex-end;gap:8px;max-width:100%;min-width:0}',
+      '.dspec-ps-input,.dspec-ps-select{background:var(--dsw-alias-bg-layer-2);border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);color:var(--dsw-alias-label-primary);font:inherit;min-height:28px;padding:3px 8px;box-sizing:border-box;max-width:100%}',
+      '.dspec-ps-input{width:180px}',
+      '.dspec-ps-select{min-width:120px}',
+      '.dspec-ps-input:focus-visible,.dspec-ps-select:focus-visible,.dspec-ps-switch:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}',
+      '.dspec-ps-input:disabled,.dspec-ps-select:disabled,.dspec-ps-switch:disabled{opacity:.5;cursor:not-allowed}',
+      '.dspec-ps-switch{position:relative;flex:none;width:40px;height:24px;padding:0;border:0;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover);cursor:pointer;transition:background .12s}',
+      ".dspec-ps-switch[aria-checked='true']{background:var(--dsw-alias-brand-primary)}",
+      '.dspec-ps-switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s ease}',
+      ".dspec-ps-switch[aria-checked='true']::after{transform:translateX(16px)}",
+      '@media (prefers-reduced-motion: reduce){.dspec-ps-switch,.dspec-ps-switch::after{transition:none}}',
+    ].join('\n')
+    const panelCssWithSettings = `${panelCss}\n${pluginSettingsCss}`
+
+    /** Значение по пути (строка или массив), undefined если пути нет. */
+    function pathValue(source, path) {
+      let current = source
+      for (const key of path) {
+        if (current === null || typeof current !== 'object') return undefined
+        current = current[key]
+      }
+      return current
+    }
+
+    /**
+     * Модель страницы настроек из снимка DSH `form.state`: это сами значения
+     * настроек плагина; описание — отдельный абзац, значения — списком после него.
+     */
+    function pluginSettingsModel(state, t) {
+      const snapshot = state !== null && typeof state === 'object' ? state : {}
+      const value = snapshot.value !== null && typeof snapshot.value === 'object' ? snapshot.value : {}
+      const groups = PLUGIN_SETTINGS_GROUPS.map((group) => ({
+        id: group.id,
+        label: t(`settings.group.${group.id}`),
+        fields: group.fields.map((field) => {
+          const path = Array.isArray(field.path) ? field.path : [field.key]
+          const current = pathValue(value, path)
+          const values = Array.isArray(field.values) ? field.values : (Array.isArray(field.options) ? field.options : [])
+          return {
+            key: field.key,
+            path,
+            kind: field.kind,
+            title: t(`ps.${field.key}.title`),
+            purpose: t(`ps.${field.key}.purpose`),
+            values: values.map((option) => ({ value: option, text: t(`ps.${field.key}.value.${option}`) })),
+            options: Array.isArray(field.options) ? field.options : [],
+            min: field.min,
+            step: field.step,
+            value: current === undefined ? field.default : current,
+          }
+        }),
+      }))
+      return {
+        phase: typeof snapshot.status === 'string' ? snapshot.status : 'unavailable',
+        writable: snapshot.writable !== false,
+        revision: snapshot.revision,
+        groups,
+      }
+    }
+
+    /** Один контрол поля настроек: select, switch, число или текст. */
+    function PluginSettingControl({ field, t, disabled, draft, onDraft, onSet, onCommit }) {
+      const descriptionId = `dspec-ps-desc-${field.key.replace(/[^a-z0-9]+/gi, '-')}`
+      if (field.kind === 'select') {
+        return h('select', {
+          className: 'dspec-ps-select',
+          value: String(field.value),
+          disabled,
+          'aria-label': field.title,
+          'aria-describedby': descriptionId,
+          onChange: (event) => onSet(field, event.target.value),
+        }, ...field.options.map((option) => h('option', { key: option, value: option }, option)))
+      }
+      if (field.kind === 'switch') {
+        return h('button', {
+          type: 'button',
+          role: 'switch',
+          className: 'dspec-ps-switch',
+          'aria-checked': field.value === true ? 'true' : 'false',
+          'aria-label': field.title,
+          'aria-describedby': descriptionId,
+          disabled,
+          onClick: () => onSet(field, field.value !== true),
+        })
+      }
+      const shown = draft !== undefined ? draft : String(field.value ?? '')
+      return h('input', {
+        className: 'dspec-ps-input',
+        type: field.kind === 'number' ? 'number' : 'text',
+        inputMode: field.kind === 'number' ? 'numeric' : undefined,
+        min: field.kind === 'number' ? field.min : undefined,
+        step: field.kind === 'number' ? field.step : undefined,
+        value: shown,
+        disabled,
+        'aria-label': field.title,
+        'aria-describedby': descriptionId,
+        onChange: (event) => onDraft(field.key, event.target.value),
+        onBlur: (event) => onCommit(field, event.target.value),
+        onKeyDown: (event) => {
+          if (event.key !== 'Enter') return
+          event.preventDefault()
+          // Enter применяет значение через blur: запись уйдёт один раз, из onBlur.
+          event.currentTarget.blur()
+        },
+      })
+    }
+
+    /** Страница настроек строки плагина: умолчания из Config-схемы DSH. */
+    function PluginSettingsPage({ form, t }) {
+      const snapshot = form !== null && form !== undefined && form.state !== null && typeof form.state === 'object'
+        ? form.state
+        : { writable: false }
+      const [busy, setBusy] = React.useState(false)
+      const [drafts, setDrafts] = React.useState({})
+      const [message, setMessage] = React.useState('')
+      const [error, setError] = React.useState('')
+      const model = pluginSettingsModel(snapshot, t)
+      const readOnly = model.writable === false
+      const disabled = busy || readOnly
+
+      const clearDraft = (key) => {
+        setDrafts((previous) => {
+          if (!(key in previous)) return previous
+          const next = { ...previous }
+          delete next[key]
+          return next
+        })
+      }
+
+      const write = (ops, clearKey) => {
+        if (busy || readOnly || form === null || form === undefined || typeof form.mutate !== 'function') return
+        setBusy(true)
+        setMessage('')
+        setError('')
+        Promise.resolve()
+          .then(() => form.mutate(ops, snapshot.revision))
+          .then((accepted) => {
+            if (accepted === false) {
+              setError(t('ps.rejected'))
+              return
+            }
+            if (clearKey !== undefined) clearDraft(clearKey)
+            setMessage(t('ps.saved'))
+          })
+          .catch((reason) => {
+            setError(fill(t('ps.saveError'), { error: String(reason?.message ?? reason) }))
+          })
+          .then(() => setBusy(false))
+      }
+
+      const setField = (field, value) => {
+        write([{ op: 'set', path: field.path, value }])
+      }
+
+      const commitField = (field, raw) => {
+        const text = String(raw ?? '')
+        if (field.kind === 'number') {
+          const number = Number(text)
+          if (text.trim() === '' || !Number.isInteger(number) || number < field.min) {
+            setError(fill(t('ps.invalidNumber'), { min: field.min }))
+            return
+          }
+          if (number === Number(field.value)) {
+            clearDraft(field.key)
+            return
+          }
+          write([{ op: 'set', path: field.path, value: number }], field.key)
+          return
+        }
+        const value = field.key === 'roles' && text.trim() === '' ? 'auto' : text.trim()
+        if (value === String(field.value)) {
+          clearDraft(field.key)
+          return
+        }
+        write([{ op: 'set', path: field.path, value }], field.key)
+      }
+
+      if (model.phase === 'loading') {
+        return h('div', { className: 'dspec-ps' },
+          h('p', { className: 'dspec-ps-note', role: 'status' }, t('ps.loading')))
+      }
+      if (model.phase !== 'ready') {
+        return h('div', { className: 'dspec-ps' },
+          h('p', { className: 'dspec-ps-note', role: 'status' }, t('ps.unavailable')))
+      }
+
+      const statusLine = error !== ''
+        ? h('p', { className: 'dspec-ps-error', role: 'alert' }, error)
+        : busy
+          ? h('p', { className: 'dspec-ps-status', role: 'status' }, t('ps.saving'))
+          : message !== ''
+            ? h('p', { className: 'dspec-ps-status', role: 'status' }, message)
+            : null
+
+      return h('div', { className: 'dspec-ps' },
+        readOnly ? h('p', { className: 'dspec-ps-note', role: 'status' }, t('ps.readOnly')) : null,
+        statusLine,
+        ...model.groups.map((group) => h('div', { key: group.id, className: 'dspec-ps-group' },
+          h('div', { className: 'dspec-ps-group-title' }, group.label),
+          ...group.fields.map((field) => {
+            const descriptionId = `dspec-ps-desc-${field.key.replace(/[^a-z0-9]+/gi, '-')}`
+            return h('div', { key: field.key, className: 'dspec-ps-field' },
+              h('div', { className: 'dspec-ps-text' },
+                h('span', { className: 'dspec-ps-title' }, field.title),
+                h('div', { id: descriptionId, className: 'dspec-ps-help' },
+                  h('p', { className: 'dspec-ps-desc' }, field.purpose),
+                  h('ul', { className: 'dspec-ps-values' },
+                    ...field.values.map((row) => h('li', { key: row.value },
+                      h('strong', { className: 'dspec-ps-value' }, row.value),
+                      row.text === '' ? null : ` — ${row.text}`))))),
+              h('div', { className: 'dspec-ps-side' },
+                h('div', { className: 'dspec-ps-control' },
+                  h(PluginSettingControl, {
+                    field,
+                    t,
+                    disabled,
+                    draft: drafts[field.key],
+                    onDraft: (key, value) => setDrafts((previous) => ({ ...previous, [key]: value })),
+                    onSet: setField,
+                    onCommit: commitField,
+                  }))))
+          }))))
+    }
+
+    /** Слот строки плагина: краткое описание и страница настроек. */
+    function PluginRowConfig({ view, form, t }) {
+      if (view === 'summary') return t('ps.summary')
+      if (view !== 'page') return null
+      return h(PluginSettingsPage, { form, t })
+    }
+
+    /** Подписка на общий контроллер формы DSH (для страницы уровня bundle). */
+    function useConfigFormSnapshot(controller) {
+      const read = () => controller !== null && controller !== undefined && typeof controller.getSnapshot === 'function'
+        ? controller.getSnapshot()
+        : undefined
+      const [snapshot, setSnapshot] = React.useState(read)
+      React.useEffect(() => {
+        if (controller === null || controller === undefined
+          || typeof controller.getSnapshot !== 'function' || typeof controller.subscribe !== 'function') {
+          setSnapshot(undefined)
+          return undefined
+        }
+        setSnapshot(controller.getSnapshot())
+        return controller.subscribe(() => setSnapshot(controller.getSnapshot()))
+      }, [controller])
+      return snapshot
+    }
+
+    /** Страница настроек уровня bundle: форма приходит из ctx.configForms. */
+    function PluginBundleSettings({ controller, t }) {
+      const snapshot = useConfigFormSnapshot(controller)
+      const form = controller !== null && controller !== undefined && typeof controller.mutate === 'function'
+        ? { state: snapshot, mutate: (ops, revision) => controller.mutate(ops, revision) }
+        : undefined
+      return h(PluginSettingsPage, { form, t })
+    }
 
     const styles = {
       wrapper: { position: 'relative', display: 'inline-flex', alignItems: 'center' },
@@ -1397,7 +1940,7 @@ window.__ModuleLoader__.load({
         color: 'var(--dsw-alias-label-primary)',
         fontFamily: 'var(--dsw-font-family-mono, ui-monospace, monospace)',
         fontSize: '11px',
-        fontWeight: 600,
+        fontWeight: 700,
         justifySelf: 'start',
         padding: '1px 5px',
         whiteSpace: 'nowrap',
@@ -1822,7 +2365,7 @@ window.__ModuleLoader__.load({
       })
     }
 
-    /** Выпадающий список значения: первым идёт «По умолчанию (…)» / «Глобальное (…)». */
+    /** Выпадающий список значения: первым идёт «По умолчанию (…)». */
     function SelectControl({ item, t, run }) {
       const selected = item.scope === 'spec' ? item.value : '__inherit__'
       const onChange = (event) => {
@@ -1848,8 +2391,8 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * Строка настройки: название с иконкой-подсказкой, контрол и вторичное
-     * действие «Сохранить глобально». Значение уходит командой `/dspec settings …`.
+     * Строка настройки сессии: название с иконкой-подсказкой, контрол и
+     * сброс своего значения к умолчанию плагина.
      */
     function SettingCard({ item, t, run }) {
       const control = item.control === 'select'
@@ -1869,19 +2412,18 @@ window.__ModuleLoader__.load({
           })),
         h('div', { style: styles.controlCell }, control),
         h('div', { style: styles.cardFoot },
-          // Область действия — подпись второй строки: спека, общее, умолчание.
+          // Значение сессии или умолчание плагина.
           h('span', { style: styles.scope, title: item.hint }, item.scopeLabel),
-          // Значение для всех спек: пишется в `.dspec/config.json`.
-          item.scope === 'common'
-            ? null
-            : h('button', {
+          item.resettable
+            ? h('button', {
               type: 'button',
               className: 'dspec-link dspec-ctl',
               style: styles.linkButton,
-              title: item.tips.saveCommon,
-              'aria-label': `${t('settings.makeCommon')}: ${item.title}`,
-              onClick: () => run(item.commonLine(item.value)),
-            }, t('settings.makeCommon'))))
+              title: item.tips.reset,
+              'aria-label': `${t('settings.remove')}: ${item.title}`,
+              onClick: () => run(item.resetLine),
+            }, t('settings.remove'))
+            : null))
     }
 
     /**
@@ -2409,7 +2951,7 @@ window.__ModuleLoader__.load({
             style = document.createElement('style')
             style.dataset.plugin = '@thedronzik/dsh-dspec'
             style.dataset.pluginCss = '@thedronzik/dsh-dspec/panel.css'
-            style.textContent = panelCss
+            style.textContent = panelCssWithSettings
             document.head.append(style)
           }
           return () => {
@@ -2424,6 +2966,33 @@ window.__ModuleLoader__.load({
           id: 'dspec-status',
           order: 6,
         }, Panel))
+        // Нативная страница настроек строки плагина в Plugins → dspec → Configure.
+        // Слот объявляет plugin manager DSH; без него страница просто не регистрируется.
+        const RowConfig = (props) => h(PluginRowConfig, { ...props, t })
+        ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
+          name: 'plugins.row.config',
+          key: PLUGIN_ROW_KEY,
+          locale: NS,
+        }, RowConfig))
+        // Настройки прямо во вкладке Settings страницы плагина: slot bundle.config
+        // получает только view, поэтому форму берём у общего configForms DSH.
+        let dspecForm
+        try {
+          const configForms = typeof ctx.get === 'function' ? ctx.get('configForms') : undefined
+          if (configForms !== null && configForms !== undefined && typeof configForms.get === 'function') {
+            dspecForm = configForms.get('dspec')
+          }
+        } catch {
+          dspecForm = undefined
+        }
+        if (dspecForm !== undefined) {
+          const BundleSettings = (props) => h(PluginBundleSettings, { ...props, controller: dspecForm, t })
+          ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+            name: 'plugins.bundle.config',
+            key: '@thedronzik/dsh-dspec',
+            locale: NS,
+          }, BundleSettings))
+        }
       },
       // Чистые функции для тестов: без React, без DSH и без сети.
       __panel: {
@@ -2440,6 +3009,9 @@ window.__ModuleLoader__.load({
         discussModel,
         settingsModel,
         settingsGroups,
+        PLUGIN_ROW_KEY,
+        PLUGIN_SETTINGS_GROUPS,
+        pluginSettingsModel,
         popoverPlacement,
         tipPlacement,
         pickLatest,
