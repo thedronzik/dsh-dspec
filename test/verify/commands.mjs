@@ -382,12 +382,12 @@ export async function run({ test }) {
       assert.equal(await nameIn('fresh'), 'Панель статуса')
       await handler({ rawInput: 'new Другая тема', agent: { session: { header: { id: 'fresh', cwd: dir } }, followup: async () => true } })
       assert.equal(await nameIn('fresh'), 'Панель статуса')
-      // AC-008: сессию находят по сохранённому имени.
+      // Имя — метаданные, не идентификатор: иначе новый чат подменялся бы старой сессией.
       const commandContext = createCommandContext({ ctx: { get: () => undefined }, config: { ...DEFAULTS } })
       const resolved = await commandContext.resolveSession({
         agent: { session: { header: { id: 'unknown-id', title: 'Панель статуса' } } },
       }, dir)
-      assert.equal(resolved.id, 'fresh')
+      assert.equal(resolved.id, 'unknown-id')
       // AC-009: заголовок сессии сильнее темы и не перезаписывается.
       await handler({ rawInput: 'new Другая тема', agent: { session: { header: { id: 'named', cwd: dir, title: 'Мой заголовок' } }, followup: async () => true } })
       assert.equal(await nameIn('named'), 'Мой заголовок')

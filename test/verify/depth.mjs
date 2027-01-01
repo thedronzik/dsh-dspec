@@ -11,14 +11,15 @@ export async function run({ test }) {
   await test('S5: глубина — короткая постановка даёт quick, риск и объём дают full', () => {
     assert.deepEqual([...DEPTHS], ['auto', 'quick', 'full'])
     assert.equal(chooseDepth({ configured: 'auto', requestText: 'Добавить команду list и вывод расходов' }).depth, 'quick')
-    assert.equal(chooseDepth({ configured: 'auto', requestText: 'Добавить миграцию схемы хранения расходов' }).depth, 'full')
-    assert.equal(chooseDepth({ configured: 'auto', requestText: 'Пересчитать денежные суммы с округлением' }).depth, 'full')
+    // Риск относится к ревью, а не к размеру спеки: короткая задача остаётся quick.
+    assert.equal(chooseDepth({ configured: 'auto', requestText: 'Добавить миграцию схемы хранения расходов' }).depth, 'quick')
+    assert.equal(chooseDepth({ configured: 'auto', requestText: 'Пересчитать денежные суммы с округлением' }).depth, 'quick')
     assert.equal(chooseDepth({ configured: 'auto', requestText: 'Длинный текст '.repeat(200) }).depth, 'full')
     assert.equal(chooseDepth({ configured: 'auto', requestText: '' }).depth, 'full')
     assert.equal(chooseDepth({ configured: 'quick', requestText: 'миграция схемы' }).depth, 'quick')
     assert.equal(chooseDepth({ configured: 'full', requestText: 'коротко' }).depth, 'full')
     const quick = chooseDepth({ configured: 'auto', requestText: 'Добавить команду list' })
-    assert.match(quick.reason, /без риск-сигналов/)
+    assert.match(quick.reason, /короткая постановка/)
     assert.match(depthTargets('quick'), /3–5 AC/)
     assert.match(depthTargets('full'), /полный объём/)
   })

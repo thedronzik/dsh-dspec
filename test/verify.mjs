@@ -79,13 +79,19 @@ import { run as runStatusContract } from './verify/status-contract.mjs'
 import { run as runStatusService } from './verify/status-service.mjs'
 import { run as runStatusIntegration } from './verify/status-integration.mjs'
 import { run as runStatusGates } from './verify/status-gates.mjs'
+import { run as runAdvisoryWarning } from './verify/advisory-warning.mjs'
 import { run as runDoneAccepted } from './verify/done-accepted.mjs'
 import { run as runApprovalFingerprint } from './verify/approval-fingerprint.mjs'
 import { run as runContinueAccept } from './verify/continue-accept.mjs'
+import { run as runContinueBinding } from './verify/continue-binding.mjs'
 import { run as runDepth } from './verify/depth.mjs'
 import { run as runReviewRisk } from './verify/review-risk.mjs'
 import { run as runFeatureCardBudget } from './verify/feature-card-budget.mjs'
 import { run as runRetryUsage } from './verify/retry-usage.mjs'
+import { run as runDeliverMessage } from './verify/deliver-message.mjs'
+import { run as runReviewLedger } from './verify/review-ledger.mjs'
+import { run as runPlanBudget } from './verify/plan-budget.mjs'
+import { run as runLiveAssertions } from './verify/live-assertions.mjs'
 
 let passed = 0
 const failures = []
@@ -172,13 +178,19 @@ await runStatusContract({ test, tmp })
 await runStatusService({ test, tmp })
 await runStatusIntegration({ test, tmp })
 await runStatusGates({ test, tmp })
+await runAdvisoryWarning({ test, tmp })
 await runDoneAccepted({ test, tmp })
 await runApprovalFingerprint({ test, tmp })
 await runContinueAccept({ test, tmp })
+await runContinueBinding({ test, tmp })
 await runDepth({ test, tmp })
 await runReviewRisk({ test, tmp })
 await runFeatureCardBudget({ test, tmp })
 await runRetryUsage({ test, tmp })
+await runDeliverMessage({ test, tmp })
+await runReviewLedger({ test, tmp })
+await runPlanBudget({ test, tmp })
+await runLiveAssertions({ test, tmp })
 
 await cleanupTestTempRoot()
 

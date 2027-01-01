@@ -64,7 +64,7 @@ export async function writeSpec(workspace, dir, { spec, tasks, tech = true, repo
 export function assertShape(snapshot) {
   for (const key of [
     'contractVersion', 'capabilities', 'id', 'dir', 'slug', 'topic', 'stage', 'nextStep',
-    'nextCommand', 'nextText', 'gates', 'accepted', 'report', 'checks', 'progress', 'openQuestions',
+    'nextCommand', 'nextText', 'gates', 'accepted', 'report', 'checks', 'progress', 'size', 'openQuestions',
     'blockers', 'warnings', 'diagnostics',
   ]) {
     assert.ok(key in snapshot, `снимок: нет поля ${key}`)
@@ -72,8 +72,8 @@ export function assertShape(snapshot) {
   }
   assert.equal(snapshot.contractVersion, CONTRACT_VERSION)
   assert.deepEqual(snapshot.capabilities, [...CAPABILITIES])
-  for (const key of ['report', 'checks', 'progress']) assert.equal(typeof snapshot[key], 'object', key)
-  for (const key of ['gates', 'report', 'checks', 'progress']) {
+  for (const key of ['report', 'checks', 'progress', 'size']) assert.equal(typeof snapshot[key], 'object', key)
+  for (const key of ['gates', 'report', 'checks', 'progress', 'size']) {
     for (const [name, value] of Object.entries(snapshot[key])) assert.notEqual(value, undefined, `${key}.${name} undefined`)
   }
   for (const gate of ['g1', 'g2']) {
@@ -86,7 +86,7 @@ export function assertShape(snapshot) {
     assert.ok(Array.isArray(snapshot[key]), `${key} — массив`)
   }
   for (const issue of [...snapshot.blockers, ...snapshot.warnings, ...snapshot.diagnostics]) {
-    for (const field of ['code', 'category', 'severity', 'blocking', 'message', 'questionId', 'artifact', 'line', 'ac']) {
+    for (const field of ['code', 'category', 'severity', 'blocking', 'message', 'questionId', 'artifact', 'line', 'ac', 'autoAction']) {
       assert.ok(field in issue, `Issue без поля ${field}: ${JSON.stringify(issue)}`)
       assert.notEqual(issue[field], undefined)
     }

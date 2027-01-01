@@ -17,7 +17,8 @@ const status = ctx.get('dspecStatus') // или ctx.dspecStatus
 
 ### Метаданные
 
-- `contractVersion` — целое число `>= 1`, сейчас `2` (ломающее изменение:
+- `contractVersion` — целое число `>= 1`, сейчас `3` (версия 3 добавила
+  `autoAction`, подтверждение привязки и `size`; версия 2 —
   штатные гейты больше не вопросы/блокеры, добавлены `gates.g1`/`gates.g2`).
 - `capabilities` — массив строк; обязательные значения:
   - `structured-blockers` — блокировки и предупреждения структурированы;
@@ -25,6 +26,10 @@ const status = ctx.get('dspecStatus') // или ctx.dspecStatus
   - `report-freshness` — свежесть отчёта выражена явно.
   - `structured-gates` — штатные гейты Γ1/Γ2 выражены полями `gates.g1` и
     `gates.g2`, а не элементами `openQuestions`/`blockers`.
+  - `advisory-warning-actions` — warning может нести безопасное `autoAction`;
+  - `continue-binding-confirmation` — результат `continue` содержит `binding`;
+    точный указатель сессии остаётся источником истины;
+  - `plan-size` — снимок публикует `size` (FR, AC, слайсы, задачи).
 
 Те же `contractVersion` и `capabilities` есть у каждого снимка и у результата
 `list`/`get`.
@@ -43,14 +48,14 @@ const status = ctx.get('dspecStatus') // или ctx.dspecStatus
 
 ```text
 StatusListResult {
-  contractVersion: 2
+  contractVersion: 3
   capabilities: string[]
   items: SpecStatusSnapshot[]   // числовой id, затем dir
   diagnostics: Issue[]
 }
 
 StatusGetResult {
-  contractVersion: 2
+  contractVersion: 3
   capabilities: string[]
   snapshot: SpecStatusSnapshot | null
   diagnostics: Issue[]
@@ -61,8 +66,8 @@ StatusGetResult {
 
 ```text
 SpecStatusSnapshot {
-  contractVersion: 2
-  capabilities: ['structured-blockers', 'structured-questions', 'report-freshness', 'structured-gates']
+  contractVersion: 3
+  capabilities: ['structured-blockers', 'structured-questions', 'report-freshness', 'structured-gates', 'advisory-warning-actions', 'continue-binding-confirmation', 'plan-size']
   id: string
   dir: string                 // путь каталога спеки относительно workspace, через '/'
   slug: string

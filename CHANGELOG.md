@@ -3,6 +3,17 @@
 Все заметные изменения dspec. Формат: `## <версия> — <дата>` и список пунктов.
 Несовместимые изменения помечаются `BREAKING:`.
 
+## 3.1.0 — 2027-01-01
+
+- Бюджет объёма плана: снимок статуса отдаёт `planSize` (AC, слайсы, задачи, дубли AC), превышение даёт предупреждение без нового гейта; capability `plan-size`, модуль `lib/plan-budget.js`.
+- Один ревьюер на фичу: реестр ревью `lib/review-ledger.js`, пакет ревью с маркером для ревьюера, запрет повторного запуска ревьюера и передача только изменённых файлов.
+- Протокол `1.2` и контракт статуса версии 3: аддитивные capability `advisory-warning-actions` (безопасные действия из предупреждений, например `project-refresh`), `continue-binding-confirmation` (результат привязки спеки при `continue`) и `plan-size`.
+- Телеметрия: учёт событий субагентов и transport-ошибок, раздельные счётчики retry plugin/transport, мягкие бюджеты `budgetTokensPerFeature` и `budgetTokensPerSpec` с отчётом в `/dspec usage`.
+- Проверки: кэш успешных результатов между запусками в `.dspec/check-cache`, ключ кэша без окружения, частичный прогон по `changedFiles` с учётом зависимостей.
+- Автоповтор пустого ответа модели ограничен одним разом на фичу; лимит субагентов передаётся в промпты этапов; промпты build/verify сокращены под пакет ревью.
+- Вход `continue` привязывает спеку к текущему чату и возвращает подтверждение привязки; состояние сессии разрешается только по id текущего чата.
+- Live-набор `npm run test:live` (`test/live/`): сценарии warning-only, fresh-chat continue, restart+reopen и accept по артефактам DSH; без `DSPEC_LIVE_RESULT` помечается `NOT TESTED`. Обновлены PROJECT.md, docs/status-contract.md и docs/integration-protocol.md.
+
 ## 3.0.0 — 2026-12-30
 
 - `BREAKING:` Контракт `dspecStatus` версии 2: штатные гейты Γ1/Γ2 больше не выдаются элементами `openQuestions`/`blockers` (`gate:gate1`, `gate:gate2`, `gate-pending`), а выражены полями `gates.g1 { ready, blockers }` и `gates.g2 { ready, reportFresh, allPass, blockers }`; добавлена возможность `structured-gates` и поле `accepted`. Потребители без этой возможности должны парковать фичу; старые поля гейтов сохранены.

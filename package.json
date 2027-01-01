@@ -1,6 +1,6 @@
 {
   "name": "@thedronzik/dsh-dspec",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Spec-driven workflow for DeepSeek Harness: /dspec writes the spec, build works through slices, verification proves every acceptance criterion, and gates close the work.",
   "type": "module",
   "main": "lib/index.js",
@@ -53,6 +53,7 @@
     }
   },
   "scripts": {
-    "test": "node test/verify.mjs && node --test test/release.test.mjs && node examples/check.mjs"
+    "test": "node test/verify.mjs && node --test test/release.test.mjs && node examples/check.mjs",
+    "test:live": "node test/live/run.mjs"
   }
 }

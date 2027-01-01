@@ -356,7 +356,7 @@ export async function run({ test, tmp }) {
       assertShape(snap)
       assert.deepEqual(Object.keys(snap).sort(), [
         'accepted', 'blockers', 'capabilities', 'checks', 'contractVersion', 'diagnostics', 'dir', 'gates',
-        'id', 'nextCommand', 'nextStep', 'nextText', 'openQuestions', 'progress', 'report',
+        'id', 'nextCommand', 'nextStep', 'nextText', 'openQuestions', 'progress', 'report', 'size',
         'slug', 'stage', 'topic', 'warnings',
       ])
       // Обязательные поля пустого снимка: null/false/[] вместо отсутствия.

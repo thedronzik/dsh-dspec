@@ -1,13 +1,18 @@
 {
-  "protocolVersion": "1.1",
+  "protocolVersion": "1.2",
   "documentation": "docs/integration-protocol.md",
   "statusContract": {
-    "version": 2,
+    "version": 3,
     "requiredCapabilities": [
       "structured-blockers",
       "structured-questions",
       "report-freshness",
       "structured-gates"
+    ],
+    "additiveCapabilities": [
+      "advisory-warning-actions",
+      "continue-binding-confirmation",
+      "plan-size"
     ]
   },
   "capabilities": [
@@ -21,7 +26,10 @@
     "execution-plan",
     "context-pool",
     "check-dag",
-    "role-lenses"
+    "role-lenses",
+    "advisory-warning-actions",
+    "continue-binding-confirmation",
+    "plan-size"
   ],
   "rules": [
     "commands-only-for-state-changes",
@@ -43,7 +51,16 @@
     "continue": {
       "purpose": "attach-existing-spec",
       "changesState": true,
-      "startsModelTurn": false
+      "startsModelTurn": false,
+      "result": {
+        "binding": {
+          "specId": "string",
+          "specDir": "string",
+          "sessionId": "string",
+          "bound": "boolean",
+          "reason": "bound|already-bound|write-failed|verify-mismatch"
+        }
+      }
     },
     "plan": {
       "purpose": "continue-planning",

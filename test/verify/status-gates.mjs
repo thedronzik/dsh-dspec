@@ -33,7 +33,7 @@ export async function run({ test, tmp }) {
       assert.equal(snap.blockers.some((b) => b.code === 'gate-pending'), false)
       assert.equal(snap.contractVersion, CONTRACT_VERSION)
       assert.ok(snap.capabilities.includes('structured-gates'))
-      assert.equal(CONTRACT_VERSION, 2)
+      assert.equal(CONTRACT_VERSION, 3)
       const manifest = await readProtocolManifest()
       assert.equal(manifest.statusContract.version, CONTRACT_VERSION)
       assert.ok(manifest.statusContract.requiredCapabilities.includes('structured-gates'))

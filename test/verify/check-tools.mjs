@@ -8,7 +8,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { makeTestDir } from '../tmp.mjs'
-import { contractLayers, selectChecks, buildCheckKey } from '../../lib/check-dag.js'
+import { affectedChecks, contractLayers, selectChecks, buildCheckKey } from '../../lib/check-dag.js'
 import { runChecks, resetCheckCache } from '../../lib/check-runner.js'
 import { artifactsHash } from '../../lib/approval.js'
 import { registerDsTools } from '../../lib/dspec-tools.js'
@@ -71,9 +71,11 @@ export async function run({ test }) {
     ]
     const cycle = contractLayers(cyclic)
     assert.equal(cycle.ok, false)
-    const key1 = buildCheckKey({ node: PLAN.checks[0], env: { A: '1' }, platform: 'p', arch: 'a', runtime: 'r', inputs: { 'a': '1' }, dependencies: {} })
-    const key2 = buildCheckKey({ node: PLAN.checks[0], env: { A: '2' }, platform: 'p', arch: 'a', runtime: 'r', inputs: { 'a': '1' }, dependencies: {} })
+    const key1 = buildCheckKey({ node: PLAN.checks[0], platform: 'p', arch: 'a', runtime: 'r', inputs: { 'a': '1' }, dependencies: {} })
+    const key2 = buildCheckKey({ node: PLAN.checks[0], platform: 'p', arch: 'a', runtime: 'r', inputs: { 'a': '2' }, dependencies: {} })
     assert.notEqual(key1, key2)
+    assert.deepEqual(affectedChecks(PLAN, ['package.json']), ['c1', 'c2'])
+    assert.deepEqual(affectedChecks(PLAN, ['README.md']), [])
   })
 
   await test('checkRunner: успех кешируется, изменение входа и FAIL не кешируются, force игнорирует кеш', async () => {
@@ -88,6 +90,12 @@ export async function run({ test }) {
       const run2 = await runChecks({ ctx: second.ctx, agent: { session: { header: { id: 'sess', cwd: dir } } }, workspace: dir, specDir, plan: PLAN, specText: SPEC, sessionId: 'sess' })
       assert.equal(run2.results.every((item) => item.cached), true)
       assert.equal(second.calls.length, 0)
+      // Кэш переживает новый процесс/сессию: memory reset не запускает команду.
+      resetCheckCache()
+      const restarted = fakeHost()
+      const afterRestart = await runChecks({ ctx: restarted.ctx, agent: { session: { header: { id: 'sess2', cwd: dir } } }, workspace: dir, specDir, plan: PLAN, specText: SPEC, sessionId: 'sess2' })
+      assert.equal(afterRestart.results.every((item) => item.cached), true)
+      assert.equal(restarted.calls.length, 0, 'успешная проверка не пережила рестарт')
       await writeFile(path.join(dir, 'package.json'), '{"name":"demo2"}')
       const third = fakeHost()
       await runChecks({ ctx: third.ctx, agent: { session: { header: { id: 'sess', cwd: dir } } }, workspace: dir, specDir, plan: PLAN, specText: SPEC, sessionId: 'sess' })
